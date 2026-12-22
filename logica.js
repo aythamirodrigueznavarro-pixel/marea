@@ -114,5 +114,14 @@
     return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, r.glucosa, r.hc, r.rapida, r.lenta, r.zona, r.dedo, r.peso, r.nota].map(esc).join(';');
   })].join('\n');
 
+  // Respuesta del servidor propio con la última lectura del Libre.
+  L.lectura = (j, ahora) => {
+    if (!j || !j.ok) return { fallo: (j && j.fallo) || 'sin lectura' };
+    const v = Math.round(+j.mgdl), t = Date.parse(j.hora), min = Math.round((ahora - t) / 60000);
+    if (!(v >= 20 && v <= 600) || !Number.isFinite(t) || min < -5) return { fallo: 'lectura no válida' };
+    if (min > 15) return { fallo: `la última lectura es de hace ${min} min` };
+    return { v, t, min: Math.max(0, min), flecha: ['', '↓', '↘', '→', '↗', '↑'][j.tendencia] || '' };
+  };
+
   if (typeof module !== 'undefined') module.exports = L; else g.L = L;
 })(this);

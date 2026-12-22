@@ -72,18 +72,23 @@ const pasados=()=>R.filter(r=>r.t<=Date.now());
 
 const vistas={
 hoy(){
- const p=pasados(), u=p.find(r=>r.glucosa), s=L.resumen(R,7,Date.now(),A.bajo,A.alto);
+ const s=L.resumen(R,7,Date.now(),A.bajo,A.alto);
+
+ const p=pasados(), v=fresco(), u=v?{glucosa:v.v,t:v.t}:p.find(r=>r.glucosa);
+ const sensor=!clave()?'<div class="card mut" data-go="mas">Toca aquí para conectar el sensor.</div>':vivo?.fallo?`<div class="card aviso">Sensor sin dato: ${esc(vivo.fallo)}. Mira la app del Libre.</div>`:'';
+ const baja=v&&v.v<A.bajo?'<div class="card aviso low">Glucosa baja. Compruébala en el Libre y sigue tu pauta.</div>':'';
  const dosis=(k,nom)=>{const r=p.find(x=>x[k]);return `<div class="card"><div class="mut">💉 ${esc(nom)}</div><b style="font-size:21px">${r?hace(r.t):'sin datos'}</b><div class="mut">${r?n(r[k])+' U':''}</div></div>`};
- const pts=p.filter(r=>r.glucosa).slice(0,20).reverse();
+ const hoyS=curvaS.filter(x=>x[0]>Date.now()-3*36e5).map(x=>({t:x[0],glucosa:x[1]}));
+ const pts=hoyS.length>2?hoyS:p.filter(r=>r.glucosa).slice(0,20).reverse();
  const color={ok:'#3df5b0',hi:'#ffbe55',low:'#ff5c7a','':'#93a0c4'}[cls(u?.glucosa)];
  const arco=u?Math.max(4,Math.min(207,207*(u.glucosa-40)/260)):0;
  let curva='';
  if(pts.length>1){const max=Math.max(A.alto+20,...pts.map(r=>r.glucosa)),Y=g=>115-(g-40)*110/(max-40),X=i=>8+i*324/(pts.length-1);
-  curva=`<div class="card"><div class="mut">Tus últimas ${pts.length} mediciones</div><svg viewBox="0 0 340 120"><rect y="${Y(A.alto)}" width="340" height="${Y(A.bajo)-Y(A.alto)}" fill="#3df5b012"/><polyline fill="none" stroke="#3df5b0" stroke-width="2.5" points="${pts.map((r,i)=>X(i)+','+Y(r.glucosa)).join(' ')}"/>${pts.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.glucosa)}" r="3.5" fill="${{ok:'#3df5b0',hi:'#ffbe55',low:'#ff5c7a'}[cls(r.glucosa)]}"/>`).join('')}</svg></div>`}
+  curva=`<div class="card"><div class="mut">${hoyS.length>2?'Sensor, últimas 3 h (con la app abierta)':`Tus últimas ${pts.length} mediciones`}</div><svg viewBox="0 0 340 120"><rect y="${Y(A.alto)}" width="340" height="${Y(A.bajo)-Y(A.alto)}" fill="#3df5b012"/><polyline fill="none" stroke="#3df5b0" stroke-width="2.5" points="${pts.map((r,i)=>X(i)+','+Y(r.glucosa)).join(' ')}"/>${pts.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.glucosa)}" r="3.5" fill="${{ok:'#3df5b0',hi:'#ffbe55',low:'#ff5c7a'}[cls(r.glucosa)]}"/>`).join('')}</svg></div>`}
  const copia=R.length&&Date.now()-A.copia>7*864e5?'<div class="card aviso" data-go="mas">Hace más de una semana que no guardas una copia. Toca aquí.</div>':'';
- return `<h1>Hoy</h1>${copia}
+ return `<h1>Hoy</h1>${baja}${sensor}${copia}
  <div class="orb"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff14" stroke-width="5" stroke-dasharray="207 277" stroke-linecap="round"/><circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${arco} 277"/></svg>
- <div class="c"><div class="mut">último registro</div><b class="${cls(u?.glucosa)}">${u?Math.round(u.glucosa):'—'}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div></div></div>
+ <div class="c"><div class="mut">${v?'sensor '+v.flecha:'último registro'}</div><b class="${cls(u?.glucosa)}">${u?Math.round(u.glucosa):'—'}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div></div></div>
  ${curva}<div class="two">${dosis('rapida',A.rapida)}${dosis('lenta',A.lenta)}</div>
  ${s?`<div class="card"><b style="font-size:30px" class="ok">${s.enRango}%</b> <span class="mut">en rango, 7 días · media ${s.media} · ${s.n} mediciones</span></div>`:''}`;
 },
@@ -96,13 +101,13 @@ diario(){
  ${h?h+'</div>':'<div class="card mut" style="margin-top:12px">No hay registros.</div>'}${lista.length>estado.max?'<button class="btn alt" data-mas>Ver más antiguos</button>':''}`;
 },
 nuevo(){
- const r=estado.edit||{t:Date.now(),momento:momentoAhora()};
+ const r=estado.edit||{t:Date.now(),momento:momentoAhora(),glucosa:fresco()?.v};
  const loc=new Date(r.t-new Date(r.t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
  const campo=(k,t)=>`<label class="f">${esc(t)}<input inputmode="decimal" id="f_${k}" value="${r[k]?n(r[k]):''}" placeholder="—"></label>`;
  const sel=(k,t,ops)=>`<label class="f">${t}<select id="f_${k}"><option value="">—</option>${[...new Set([...ops,r[k]].filter(Boolean))].map(o=>`<option ${o===r[k]?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
  return `<h1>${estado.edit?'Editar registro':'Nuevo registro'}</h1><div class="card" style="margin-top:12px">
  <label class="f">Fecha y hora<input type="datetime-local" id="f_t" value="${loc}"></label>${sel('momento','Momento',MOMENTOS)}
- ${campo('glucosa','Glucosa (mg/dL)')}${campo('hc','Raciones HC (10 g)')}${campo('rapida',A.rapida+' (U)')}${campo('lenta',A.lenta+' (U)')}</div>
+ ${campo('glucosa',!estado.edit&&fresco()?'Glucosa (del sensor)':'Glucosa (mg/dL)')}${campo('hc','Raciones HC (10 g)')}${campo('rapida',A.rapida+' (U)')}${campo('lenta',A.lenta+' (U)')}</div>
  <div class="card">${sel('zona','Zona de pinchazo',ZONAS.map(z=>z[0]))}${sel('dedo','Dedo',DEDOS)}${campo('peso','Peso (kg)')}<textarea id="f_nota" placeholder="Nota (puedes dictarla con el micrófono del teclado)">${esc(r.nota)}</textarea></div>
  <button class="btn" data-guardar>Guardar</button>${estado.edit?'<button class="btn del" data-borrar>Borrar este registro</button>':''}`;
 },
@@ -117,6 +122,8 @@ mas(){
  return `<h1>Más</h1><h2>Tu historial de Diabetes:M</h2><div class="card">
  <label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label>
  <label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div></div>
+ <h2>Sensor Libre</h2><div class="card"><div class="mut" id="estadoSensor">${esc(textoSensor())}</div>
+ ${clave()?'<button class="btn alt" data-quitar>Desconectar</button>':'<input type="password" id="clave" placeholder="Pega aquí tu clave" autocomplete="off" autocapitalize="off" style="width:100%;margin-top:10px"><button class="btn" data-conectar>Conectar</button>'}</div>
  <h2>Copias</h2><div class="card"><div class="mut">${R.length} registros en este móvil. ${A.copia?'Última copia '+hace(A.copia):'Sin copias todavía'}.</div>
  <button class="btn" data-copia>Guardar copia</button><label class="btn alt">Recuperar una copia<input type="file" id="json" accept=".json,application/json" hidden></label>
  <button class="btn alt" data-excel>Exportar para Excel (CSV)</button></div>
@@ -126,6 +133,24 @@ mas(){
  <label class="f">Insulina rápida<input type="text" data-aj="rapida" value="${esc(A.rapida)}"></label>
  <label class="f">Insulina lenta<input type="text" data-aj="lenta" value="${esc(A.lenta)}"></label></div>`;
 }};
+
+const SENSOR_URL='https://n8n.arnpropiedades.com/webhook/plan-padel-glucosa';
+let vivo=null, curvaS=leer('marea.sensor',[]), leyendo=false;
+const clave=()=>localStorage.getItem('marea.clave')||'';
+const fresco=()=>vivo&&!vivo.fallo&&Date.now()-vivo.t<=15*6e4?vivo:null;
+async function leerSensor(){
+ if(!clave()||leyendo||document.visibilityState==='hidden')return;
+ leyendo=true;
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+ try{const r=await fetch(SENSOR_URL,{headers:{'X-Plan-Key':clave()},cache:'no-store',signal:ac.signal});
+  vivo=r.ok?L.lectura(await r.json(),Date.now()):{fallo:r.status===401||r.status===403?'la clave no es correcta':'el servidor no responde'}}
+ catch{vivo={fallo:'sin conexión'}}
+ finally{clearTimeout(to);leyendo=false}
+ if(!vivo.fallo&&!curvaS.some(p=>p[0]===vivo.t)){curvaS=curvaS.concat([[vivo.t,vivo.v]]).filter(p=>p[0]>Date.now()-30*864e5);try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}}
+ if(estado.vista==='hoy')pintar();
+ if(estado.vista==='mas'&&$('estadoSensor'))$('estadoSensor').textContent=textoSensor();
+}
+const textoSensor=()=>!clave()?'Sin conectar.':!vivo?'Leyendo el Libre…':vivo.fallo?'No se puede leer: '+vivo.fallo+'.':`Conectado: ${vivo.v} mg/dL, ${vivo.min<1?'ahora':'hace '+vivo.min+' min'}.`;
 
 const estado={vista:'hoy',filtro:'Todo',max:150,edit:null};
 function momentoAhora(){const h=new Date().getHours();return h<7?'Noche':h<11?'Desayuno':h<16?'Comida':h<19?'Tentempié':h<23?'Cena':'Noche'}
@@ -153,6 +178,8 @@ document.addEventListener('click',async e=>{
   const rep=['rapida','lenta'].find(k=>r[k]&&R.some(o=>o.id!==r.id&&o[k]&&Math.abs(o.t-r.t)<(k==='lenta'?12:1)*36e5));
   if(rep&&!confirm(`Ya hay ${rep==='lenta'?A.lenta:A.rapida} apuntada hace poco. ¿Guardar igualmente?`))return;
   R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar())ir('hoy');return}
+ if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
+ if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
  if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
  if(t('[data-excel]'))bajar(`marea-${hoyISO()}.csv`,'\uFEFF'+L.aCSV(R),'text/csv');
 });
@@ -171,6 +198,7 @@ document.addEventListener('change',async e=>{
   R=m.lista;if(!R.length||!leer('marea.ajustes',null))A=Object.assign(A,d.ajustes);guardar();pintar()}catch{alert('Ese archivo no es una copia válida.')}}
 });
 pintar();
+leerSensor();setInterval(leerSensor,60000);document.addEventListener('visibilitychange',leerSensor);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
 </body>
