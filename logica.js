@@ -94,9 +94,24 @@
   };
 
   L.clave = r => [r.t, r.glucosa || '', r.hc || '', r.rapida || '', r.lenta || ''].join('|');
+  // Las cifras llegadas como texto se convierten; si una no se entiende, el archivo no vale.
+  L.normalizar = r => {
+    const o = { ...r };
+    for (const k of ['glucosa', 'hc', 'rapida', 'lenta', 'peso', 'ejercicio']) {
+      if (typeof o[k] !== 'string') continue;
+      const s = o[k].trim();
+      if (s && !/^\d+([.,]\d+)?$/.test(s)) throw new Error('cifra no válida en ' + k);
+      o[k] = s ? +s.replace(',', '.') : null;
+    }
+    return o;
+  };
   L.fundir = (actuales, nuevos) => {
-    const vistos = new Set(actuales.map(L.clave)), out = actuales.slice(); let n = 0;
-    for (const r of nuevos) if (!vistos.has(L.clave(r))) { vistos.add(L.clave(r)); out.push({ ...r, id: r.id || L.id() }); n++; }
+    const vistos = new Set(actuales.map(L.clave)), ids = new Set(actuales.map(r => r.id)), out = actuales.slice(); let n = 0;
+    for (const bruto of nuevos) {
+      const r = L.normalizar(bruto);
+      if (r.id && ids.has(r.id)) continue; // ya está: manda el del móvil
+      if (!vistos.has(L.clave(r))) { const id = r.id || L.id(); vistos.add(L.clave(r)); ids.add(id); out.push({ ...r, id }); n++; }
+    }
     return { lista: out.sort((a, b) => b.t - a.t), nuevos: n };
   };
   L.id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

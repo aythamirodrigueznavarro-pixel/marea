@@ -9,6 +9,22 @@
   // Límites de cordura: fuera de ellos no se calcula.
   B.LIM = { ratio: [0.1, 4], sens: [10, 400], objetivo: [80, 200], dia: [2, 8], max: [1, 30], glucosa: [20, 600], raciones: [0, 30] };
   B.AJUSTES = [0, -25, -50];
+  B.CADUCA = 10 * 6e4; // lo tecleado en la calculadora deja de valer
+  B.RECIENTE = 30 * 6e4; // una glucosa apuntada cuenta como conocida
+
+  // La glucosa mostrada es siempre la lectura actual, salvo la tecleada a mano hace poco.
+  B.refrescar = (e, sensor, ahora) => {
+    if (e.hora && ahora - e.hora > B.CADUCA) { e.hora = 0; e.r = ''; e.aj = 0; e.tocado = false; e.g = ''; e.sensor = false; }
+    if (e.tocado) return e;
+    if (sensor) { e.g = String(Math.round(sensor.v)); e.sensor = true; }
+    else if (e.sensor) { e.g = ''; e.sensor = false; }
+    return e;
+  };
+
+  // Última glucosa que se conoce (sensor o diario), para no ignorar una bajada con el campo vacío.
+  B.conocida = (registros, sensor, ahora) => [sensor, ...(registros || []).map(r => ({ v: num(r.glucosa), t: r.t }))]
+    .filter(x => x && x.v > 0 && Number.isFinite(x.t) && ahora - x.t <= B.RECIENTE && x.t - ahora < 5 * 6e4)
+    .sort((a, b) => b.t - a.t)[0] || null;
 
   B.minutos = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || '')); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
 
@@ -44,7 +60,7 @@
 
   // Insulina rápida que sigue haciendo efecto: descenso lineal a lo largo de la duración.
   B.activa = (regs, ahora, horas) => limpio((regs || []).reduce((s, r) => {
-    const u = +r.rapida; if (!(u > 0) || !Number.isFinite(r.t)) return s;
+    const u = num(r.rapida); if (!(u > 0) || !Number.isFinite(r.t)) return s;
     const edad = (ahora - r.t) / 36e5;
     if (edad >= horas || edad < -24) return s;
     return s + u * (edad <= 0 ? 1 : 1 - edad / horas);
@@ -53,7 +69,7 @@
   // Al múltiplo más cercano; si queda justo en medio, hacia abajo.
   B.redondear = (x, paso) => Math.max(0, Math.ceil(limpio(x) / paso - 0.5 - 1e-9) * paso);
 
-  B.calcular = ({ glucosa = null, raciones = null, ajuste = 0, ahora, registros, cfg, bajo = 70 }) => {
+  B.calcular = ({ glucosa = null, raciones = null, ajuste = 0, ahora, registros, cfg, bajo = 70, sensor = null }) => {
     const err = B.validar(cfg); if (err.length) return { ok: false, motivo: err[0] };
     if (!Number.isFinite(ahora)) return { ok: false, motivo: 'Hora no válida.' };
     if (glucosa !== null && !dentro(glucosa, B.LIM.glucosa)) return { ok: false, motivo: 'La glucosa debe estar entre 20 y 600 mg/dL.' };
@@ -63,6 +79,8 @@
     if (glucosa === null && !rac) return { ok: false, motivo: 'Pon tu glucosa, las raciones o las dos cosas.' };
     const umbral = Math.max(70, +bajo || 70);
     if (glucosa !== null && glucosa < umbral) return { ok: false, hipo: true, motivo: `Glucosa baja (${Math.round(glucosa)} mg/dL). Trata primero la bajada con hidratos rápidos y no te pongas insulina ahora.` };
+    const sabida = glucosa === null ? B.conocida(registros, sensor, ahora) : null;
+    if (sabida && sabida.v < umbral) return { ok: false, hipo: true, motivo: `Tu última glucosa es baja (${Math.round(sabida.v)} mg/dL). Vuelve a medirte y trata la bajada antes de ponerte insulina.` };
     const f = new Date(ahora), ratio = B.tramo(cfg.ratios, f), sens = B.tramo(cfg.sens, f);
     const comida = limpio(rac * ratio.v);
     const correccion = glucosa === null ? 0 : limpio((glucosa - cfg.objetivo) / sens.v);
@@ -99,9 +117,25 @@
 
   const AVISO = 'No es un producto sanitario ni está validada por nadie. Repasa la cuenta y decide tú la dosis.';
 
+  const cuenta = x => {
+    const e = B.refrescar(B.est, x.sensor, Date.now());
+    if (x.fallo) return { ok: false, motivo: 'No se ha podido guardar en el móvil: puede faltar insulina por contar. No uses la calculadora hasta guardar bien (haz una copia).' };
+    return B.calcular({ glucosa: num(e.g), raciones: num(e.r), ajuste: e.aj, ahora: Date.now(), registros: x.R, cfg: B.cfg(x.A), bajo: x.A.bajo, sensor: x.sensor });
+  };
+  const origen = (e, s) => e.sensor && s ? `Glucosa del sensor, hace ${Math.max(0, Math.round((Date.now() - s.t) / 6e4))} min ${s.flecha || ''} (puedes cambiarla)` : 'Glucosa ahora (mg/dL)';
+
+  // Pone al día la pantalla sin rehacerla (no cierra el teclado).
+  B.actualizar = x => {
+    const res = document.getElementById('b_res'); if (!res) return;
+    const h = B.resultado(x), e = B.est, set = (id, v) => { const el = document.getElementById(id); if (el && el.value !== v) el.value = v; };
+    if (res.innerHTML !== h) res.innerHTML = h;
+    set('b_g', e.g); set('b_r', e.r);
+    const o = document.getElementById('b_origen'); if (o) o.textContent = origen(e, x.sensor);
+    document.querySelectorAll('[data-baj]').forEach(b => b.classList.toggle('on', +b.dataset.baj === e.aj));
+  };
+
   B.resultado = x => {
-    const c = B.cfg(x.A), e = B.est, gl = num(e.g), ra = num(e.r);
-    const r = B.calcular({ glucosa: gl, raciones: ra, ajuste: e.aj, ahora: Date.now(), registros: x.R, cfg: c, bajo: x.A.bajo });
+    const r = cuenta(x), c = B.cfg(x.A), e = B.est;
     if (!r.ok) return `<div class="card b-res ${r.hipo ? 'b-hipo' : ''}"><b class="medio ${r.hipo ? 'low' : ''}">${r.hipo ? 'No te pongas insulina' : 'Dosis orientativa'}</b><div class="mut" style="margin-top:6px">${esc(r.motivo)}</div></div>`;
     const s = x.sensor, av = [...r.avisos];
     if (e.sensor && s && /[↓↘]/.test(s.flecha || '')) av.unshift('El sensor marca que estás bajando y la calculadora no lo tiene en cuenta.');
@@ -114,7 +148,7 @@
     ${r.ajuste && r.bruto > 0 ? fila('Ajuste por ejercicio', `${r.ajuste} %`, sg(r.exacta - r.bruto)) : ''}
     ${fila('Cuenta exacta', `redondeada a ${n(c.paso)} U`, (r.exacta < 0 ? '−' : '') + n(Math.abs(r.exacta)))}
     ${av.map(t => `<div class="b-av">${esc(t)}</div>`).join('')}
-    ${r.dosis > 0 && !r.tope ? `<button class="btn" data-b="apuntar" data-u="${r.dosis}">Apuntar ${n(r.dosis)} U en el diario</button>` : ''}</div>`;
+    ${r.dosis > 0 && !r.tope ? `<button class="btn" data-b="apuntar" data-u="${r.dosis}">Me pongo ${n(r.dosis)} U: guardar en el diario</button>` : ''}</div>`;
   };
 
   const ajustes = (x, err) => {
@@ -142,10 +176,9 @@
     const err = B.validar(c);
     if (err.length || e.editar) return ajustes(x, err);
     const s = x.sensor;
-    if (s && !e.g && !e.tocado) { e.g = String(Math.round(s.v)); e.sensor = true; }
-    const min = s ? Math.max(0, Math.round((Date.now() - s.t) / 6e4)) : 0;
+    B.refrescar(e, s, Date.now());
     return `<h1>Calculadora</h1>
-    <div class="card heroe"><div class="mut" id="b_origen">${e.sensor && s ? `Glucosa del sensor, hace ${min} min ${esc(s.flecha || '')} (puedes cambiarla)` : 'Glucosa ahora (mg/dL)'}</div><input class="gl" inputmode="numeric" id="b_g" value="${esc(e.g)}" placeholder="—"></div>
+    <div class="card heroe"><div class="mut" id="b_origen">${esc(origen(e, s))}</div><input class="gl" inputmode="numeric" id="b_g" value="${esc(e.g)}" placeholder="—"></div>
     <div class="card"><label class="f">Raciones (10 g)<span class="paso"><button type="button" data-bp="-0.5">−</button><input inputmode="decimal" id="b_r" value="${esc(e.r)}" placeholder="—"><button type="button" data-bp="0.5">+</button></span></label>
     <div class="mut" style="margin:8px 0 6px">¿Has hecho o vas a hacer ejercicio?</div><div class="chips">${[[0, 'No'], [-25, 'Sí: 25 % menos'], [-50, 'Sí: 50 % menos']].map(([v, t]) => `<button type="button" class="chip ${e.aj === v ? 'on' : ''}" data-baj="${v}">${t}</button>`).join('')}</div></div>
     <div id="b_res">${B.resultado(x)}</div>
@@ -155,11 +188,11 @@
 
   // x(): { A, R, sensor, guardar, pintar, apuntar }
   B.conecta = x => {
-    const res = () => { const d = document.getElementById('b_res'); if (d) d.innerHTML = B.resultado(x()); };
+    const res = () => B.actualizar(x());
     document.addEventListener('input', ev => {
       const el = ev.target, e = B.est;
-      if (el.id === 'b_g') { e.g = el.value; e.sensor = false; e.tocado = true; const o = document.getElementById('b_origen'); if (o) o.textContent = 'Glucosa ahora (mg/dL)'; res(); }
-      if (el.id === 'b_r') { e.r = el.value; res(); }
+      if (el.id === 'b_g') { e.g = el.value; e.sensor = false; e.tocado = true; e.hora = Date.now(); res(); }
+      if (el.id === 'b_r') { e.r = el.value; e.hora = Date.now(); res(); }
     });
     document.addEventListener('change', ev => {
       const el = ev.target, c = () => B.cfg(x().A);
@@ -177,8 +210,8 @@
     });
     document.addEventListener('click', ev => {
       const t = s => ev.target.closest(s), e = B.est, c = () => B.cfg(x().A); let b;
-      if (b = t('[data-bp]')) { ev.preventDefault(); const v = Math.min(30, Math.max(0, Math.round(((num(e.r) || 0) + +b.dataset.bp) * 10) / 10)); e.r = v ? n(v) : ''; document.getElementById('b_r').value = e.r; return res(); }
-      if (b = t('[data-baj]')) { e.aj = +b.dataset.baj; document.querySelectorAll('[data-baj]').forEach(o => o.classList.toggle('on', o === b)); return res(); }
+      if (b = t('[data-bp]')) { ev.preventDefault(); const v = Math.min(30, Math.max(0, Math.round(((num(e.r) || 0) + +b.dataset.bp) * 10) / 10)); e.r = v ? n(v) : ''; e.hora = Date.now(); document.getElementById('b_r').value = e.r; return res(); }
+      if (b = t('[data-baj]')) { e.aj = +b.dataset.baj; e.hora = Date.now(); return res(); }
       if (b = t('[data-bmas]')) { c()[b.dataset.bmas].push({ h: '', v: null }); x().guardar(); return x().pintar(); }
       if (b = t('[data-bq]')) { const [k, i] = b.dataset.bq.split(':'); c()[k].splice(+i, 1); x().guardar(); return x().pintar(); }
       if (!(b = t('[data-b]'))) return;
@@ -186,7 +219,11 @@
       if (a === 'aceptar') { if (!confirm('Vas a activar una calculadora de insulina que no está validada como producto sanitario. Un error puede causar una hipoglucemia grave. ¿La activas?')) return; c().acepto = Date.now(); e.editar = true; x().guardar(); return x().pintar(); }
       if (a === 'editar') { e.editar = true; x().pintar(); return scrollTo(0, 0); }
       if (a === 'listo') { e.editar = false; x().pintar(); return scrollTo(0, 0); }
-      if (a === 'apuntar') { const g = num(e.g), r = num(e.r), u = +b.dataset.u; B.est = { g: '', r: '', aj: 0, sensor: false, editar: false }; return x().apuntar(g, r, u); }
+      if (a === 'apuntar') {
+        const u = +b.dataset.u, ahora = cuenta(x());
+        if (!ahora.ok || ahora.dosis !== u || ahora.tope) { res(); return alert('La cuenta ha cambiado. Revísala antes de ponerte nada.'); }
+        if (x().apuntar(ahora.glucosa, ahora.raciones, u)) { B.est = { g: '', r: '', aj: 0, sensor: false, editar: false }; x().pintar(); }
+      }
     });
   };
 

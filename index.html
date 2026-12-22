@@ -124,6 +124,7 @@ details.gr>summary span{color:var(--mut);font-weight:400;font-size:13px;text-ali
 .b-tramo{display:flex;align-items:center;gap:8px;margin:6px 0}.b-tramo input{flex:1;min-width:0;width:auto}.b-tramo button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#ffffff12;color:var(--txt)}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 108px);transform:translate(-50%,30px);background:#10162cee;border:1px solid #3df5b066;color:var(--ok);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:.35s var(--e);z-index:9}#toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#060914;z-index:40;pointer-events:none}
 </style>
 </head>
 <body>
@@ -137,10 +138,10 @@ details.gr>summary span{color:var(--mut);font-weight:400;font-size:13px;text-ali
  <button data-go="graficos"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 21h16"/></svg>Gráficos</button>
  <button data-go="mas"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>Más</button>
 </nav>
-<script src="logica.js?v=75a434d1"></script>
+<script src="logica.js?v=4ef2abdd"></script>
 <script src="analisis.js?v=51db20ae"></script>
 <script src="comida.js?v=49bb4348"></script>
-<script src="bolo.js?v=7a310068"></script>
+<script src="bolo.js?v=0aecf376"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -148,7 +149,18 @@ const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 let R=leer('marea.registros',[]);
 let A=Object.assign({bajo:70,alto:180,rapida:'Rápida',lenta:'Lenta',copia:0,horaLenta:''},leer('marea.ajustes',{}));
 let P=leer('marea.platos',[]);
-function guardar(){try{localStorage.setItem('marea.registros',JSON.stringify(R));localStorage.setItem('marea.ajustes',JSON.stringify(A));localStorage.setItem('marea.platos',JSON.stringify(P));return true}catch{alert('No se ha podido guardar: falta espacio. Haz una copia ahora.');return false}}
+let falloGuardar=!!localStorage.getItem('marea.fallo');
+function guardar(){
+ const escribir=()=>{localStorage.setItem('marea.registros',JSON.stringify(R));localStorage.setItem('marea.ajustes',JSON.stringify(A));localStorage.setItem('marea.platos',JSON.stringify(P))};
+ let ok=true;
+ try{escribir()}catch{
+  // La curva guardada del sensor es prescindible: se recorta a dos días para hacer sitio.
+  try{localStorage.setItem('marea.sensor',JSON.stringify(leer('marea.sensor',[]).filter(p=>p[0]>Date.now()-2*864e5)));escribir()}catch{ok=false}
+ }
+ falloGuardar=!ok;
+ try{ok?localStorage.removeItem('marea.fallo'):localStorage.setItem('marea.fallo','1')}catch{}
+ if(!ok)alert('No se ha podido guardar: falta espacio. Haz una copia ahora y no uses la calculadora.');
+ return ok}
 navigator.storage?.persist?.();
 const MOMENTOS=['En ayunas','Antes del desayuno','Desayuno','Después del desayuno','Antes de la comida','Comida','Después de la comida','Antes de la cena','Cena','Después de la cena','Antes de acostarse','Noche','Antes del ejercicio','Después del ejercicio','Tentempié','Otro'];
 const ZONAS=[['Brazo izq.',76,120],['Brazo der.',224,120],['Abdomen arriba izq.',128,162],['Abdomen arriba der.',172,162],['Abdomen abajo izq.',128,192],['Abdomen abajo der.',172,192],['Muslo izq.',126,265],['Muslo der.',174,265]];
@@ -290,6 +302,7 @@ async function leerSensor(){
  finally{clearTimeout(to);leyendo=false}
  if(!vivo.fallo&&!curvaS.some(p=>p[0]===vivo.t)){curvaS=curvaS.concat([[vivo.t,vivo.v]]).filter(p=>p[0]>Date.now()-30*864e5);try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}}
  if(estado.vista==='hoy')pintar();
+ if(estado.vista==='calc')Bolo.actualizar(ctxB());
  if(estado.vista==='mas'&&$('estadoSensor'))$('estadoSensor').textContent=textoSensor();
 }
 const textoSensor=()=>!clave()?'Sin conectar.':!vivo?'Leyendo el Libre…':vivo.fallo?'No se puede leer: '+vivo.fallo+'.':`Conectado: ${vivo.v} mg/dL, ${vivo.min<1?'ahora':'hace '+vivo.min+' min'}.`;
@@ -341,7 +354,7 @@ document.addEventListener('click',async e=>{
   if(!(r.glucosa||r.hc||r.rapida||r.lenta||r.peso||r.nota||r.ejercicio||r.plato))return alert('El registro está vacío.');
   const rep=['rapida','lenta'].find(k=>r[k]&&R.some(o=>o.id!==r.id&&o[k]&&Math.abs(o.t-r.t)<(k==='lenta'?12:1)*36e5));
   if(rep&&!confirm(`Ya hay ${rep==='lenta'?A.lenta:A.rapida} apuntada hace poco. ¿Guardar igualmente?`))return;
-  R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar()){ir('hoy');toast('Guardado ✓')}return}
+  R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar()){ir('hoy');toast('Guardado ✓')}else estado.edit=r;return}
  if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');if(!/^[!-~]{20,100}$/.test(k))return alert('Eso no parece la clave (tiene espacios o no tiene el largo esperado). Cópiala otra vez.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
  if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A,platos:P}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
@@ -368,8 +381,15 @@ document.addEventListener('change',async e=>{
   R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(!R.length||!leer('marea.ajustes',null))A=Object.assign(A,d.ajustes);guardar();pintar()}catch{alert('Ese archivo no es una copia válida.')}}
 });
 ir('hoy');
-const ctxB=()=>({A,R,sensor:fresco(),guardar,pintar,apuntar(g,r,u){estado.edit=null;ir('nuevo');const i=$('f_glucosa');if(g){i.value=Math.round(g);i.className='gl '+cls(g)}$('f_hc').value=r?n(r):'';$('f_rapida').value=n(u)}});
+const ctxB=()=>({A,R,sensor:fresco(),fallo:falloGuardar,guardar,pintar,apuntar(g,r,u){
+ const t=Date.now(),repe=R.some(o=>o.rapida&&Math.abs(o.t-t)<36e5);
+ if(!confirm(`${repe?'Ya hay '+A.rapida+' apuntada en la última hora. ':''}¿Te pones ${n(u)} U ahora? Se guardan en el diario.`))return false;
+ const reg={id:L.id(),t,momento:'',zona:'',dedo:'',plato:'',grasa:false,glucosa:g===null?null:Math.round(g),hc:r||null,rapida:u,lenta:null,peso:null,ejercicio:null,nota:''};
+ R=[reg,...R].sort((a,b)=>b.t-a.t);if(!guardar())return true;
+ ir('hoy');toast('Apuntado ✓');return false}});
 Bolo.conecta(ctxB);
+const alDiaCalc=()=>{if(estado.vista==='calc')Bolo.actualizar(ctxB())};
+setInterval(alDiaCalc,15000);document.addEventListener('visibilitychange',alDiaCalc);
 leerSensor();setInterval(leerSensor,60000);document.addEventListener('visibilitychange',leerSensor);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
