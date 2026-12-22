@@ -126,6 +126,7 @@ details.gr>summary span{color:var(--mut);font-weight:400;font-size:13px;text-ali
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#060914;z-index:40;pointer-events:none}
 [hidden]{display:none!important}summary.f{display:flex;justify-content:space-between;gap:10px}.caras svg.zoom{width:100%}
+.h-boton{background:var(--glass);color:var(--low);border:1px solid #ff5c7a66;box-shadow:none;margin:0 0 10px}.h-boton.urge{background:var(--low);color:#14060a}.h-boton::after{display:none}.h-reloj{font:800 56px system-ui;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}.h-112{text-decoration:none;border:1px solid var(--low)}
 </style>
 </head>
 <body>
@@ -142,7 +143,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 <script src="logica.js?v=4ef2abdd"></script>
 <script src="analisis.js?v=51db20ae"></script>
 <script src="comida.js?v=49bb4348"></script>
-<script src="bolo.js?v=0aecf376"></script>
+<script src="bolo.js?v=92755755"></script>
+<script src="hipo.js?v=9d350bcd"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -232,7 +234,7 @@ hoy(){
  const tir=e.n?`<div class="card" data-go="graficos"><div class="fila"><div><b class="grande ok">${pc(e.rangos[2])}%</b> <span class="mut">en rango · 7 días</span></div><div class="mut der">media ${Math.round(e.media)}<br>${e.n} mediciones</div></div><div class="barra">${e.rangos.map((x,i)=>x?`<i style="flex:${x};background:${['#e0325c','#ff5c7a','#3df5b0','#ffbe55','#e08a1e'][i]}"></i>`:'').join('')}</div><div class="mut">Bajas ${pc(e.rangos[0]+e.rangos[1])}% · altas ${pc(e.rangos[3]+e.rangos[4])}% · sobre lo que apuntas</div></div>`:'';
  const dias=new Set(p.map(r=>new Date(r.t).toDateString()));let racha=0;for(let d=new Date();dias.has(d.toDateString());d.setDate(d.getDate()-1))racha++;
  const h=new Date().getHours(),arco=u?Math.max(4,Math.min(207,207*(u.glucosa-40)/260)):0;
- return `<header class="top"><div><div class="mut">${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${h<6?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}</h1></div>${racha>1?`<div class="racha">🔥 ${racha} días seguidos</div>`:''}</header>
+ return `<button class="btn h-boton ${c==='low'?'urge':''}" data-go="hipo">Tengo una hipo</button><header class="top"><div><div class="mut">${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${h<6?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}</h1></div>${racha>1?`<div class="racha">🔥 ${racha} días seguidos</div>`:''}</header>
  ${avisos.join('')}
  <div class="orb ${c}"><svg viewBox="0 0 100 100"><defs><linearGradient id="og"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="#6d7bff"/></linearGradient></defs><circle class="pista" cx="50" cy="50" r="44"/><circle class="arco" cx="50" cy="50" r="44" stroke="url(#og)" stroke-dasharray="${arco} 277"/></svg>
  <div class="c"><div class="mut">${v?'sensor en vivo':'último registro'}</div><b class="${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div></div></div>
@@ -263,6 +265,9 @@ nuevo(){
  <div class="card">${P.length?sel('plato','Plato guardado',P.map(x=>x.nombre)):''}<label class="f">Comida grasa<input type="checkbox" id="f_grasa" style="width:auto" ${r.grasa?'checked':''}></label>${campo('ejercicio','Ejercicio (min)')}</div>
  <div class="card"><input type="hidden" id="f_zona" value="${esc(r.zona||'')}"><details ${r.zona?'open':''}><summary class="f">Zona de pinchazo<b id="zonaTxt">${esc(r.zona||'elegir')}</b></summary>${mapa(r.zona)}<button type="button" class="btn alt" data-celda="">Quitar la zona</button></details>${sel('dedo','Dedo',DEDOS)}${campo('peso','Peso (kg)')}<textarea id="f_nota" placeholder="Nota (puedes dictarla con el micrófono del teclado)">${esc(r.nota)}</textarea></div>
  <button class="btn" data-guardar>Guardar</button>${estado.edit?'<button class="btn del" data-borrar>Borrar este registro</button>':''}`;
+},
+hipo(){
+ return Hipo.vista({ep:episodio(),ahora:Date.now(),sensor:fresco(),bajo:A.bajo});
 },
 zonas(){
  const u=pasados().find(r=>r.zona);
@@ -413,13 +418,32 @@ document.addEventListener('change',async e=>{
   R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(!R.length||!leer('marea.ajustes',null))A=Object.assign(A,d.ajustes);guardar();pintar()}catch{alert('Ese archivo no es una copia válida.')}}
 });
 ir('hoy');
-const ctxB=()=>({A,R,sensor:fresco(),fallo:falloGuardar,guardar,pintar,apuntar(g,r,u){
+const ctxB=()=>({A,R,sensor:fresco(),fallo:falloGuardar,hipo:Hipo.vigente(episodio(),Date.now()),guardar,pintar,apuntar(g,r,u){
  const t=Date.now(),repe=R.some(o=>o.rapida&&Math.abs(o.t-t)<36e5);
  if(!confirm(`${repe?'Ya hay '+A.rapida+' apuntada en la última hora. ':''}¿Te pones ${n(u)} U ahora? Se guardan en el diario.`))return false;
  const reg={id:L.id(),t,momento:'',zona:'',dedo:'',plato:'',grasa:false,glucosa:g===null?null:Math.round(g),hc:r||null,rapida:u,lenta:null,peso:null,ejercicio:null,nota:''};
  R=[reg,...R].sort((a,b)=>b.t-a.t);if(!guardar())return true;
  ir('hoy');toast('Apuntado ✓');return false}});
 Bolo.conecta(ctxB);
+// Bajada en curso: cada toma y cada medida quedan en el diario al momento.
+function episodio(){return leer('marea.hipo',null)}
+const apunta=(glucosa,hc,nota)=>{R=[{id:L.id(),t:Date.now(),momento:'',zona:'',dedo:'',plato:'',grasa:false,glucosa,hc,rapida:null,lenta:null,peso:null,ejercicio:null,nota},...R].sort((a,b)=>b.t-a.t);return guardar()};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-h]');if(!b)return;
+ const a=b.dataset.h,s=$('h_g').value.trim(),g=s?L.num(s):null,ep=episodio();
+ if(s&&!(g>=20&&g<=600))return alert('Revisa la glucosa: entre 20 y 600.');
+ if(a==='tomar'){
+  if(g>=Hipo.umbral(A.bajo)&&!confirm(`Con ${g} no es una hipo según tu límite. Si te encuentras mal, trátala igual. ¿Seguir?`))return;
+  localStorage.setItem('marea.hipo',JSON.stringify(Hipo.tomar(null,Date.now())));apunta(g,1.5,'Hipo: 15 g de azúcar');return pintar()}
+ if(a==='terminar'){if(!confirm('¿Cerrar el episodio? Hazlo solo si ya estás recuperado.'))return;localStorage.removeItem('marea.hipo');return ir('hoy')}
+ if(g===null)return alert('Escribe lo que marcas.');
+ if(!Hipo.vigente(ep,Date.now()))return pintar();
+ if(Hipo.remedida(g,A.bajo)==='superada'){localStorage.removeItem('marea.hipo');apunta(g,null,'Hipo superada');ir('hoy');return alert('Ya has salido de la bajada. Si falta más de una hora para comer, toma algo de pan o fruta, y vuelve a medirte en un rato.')}
+ const otra=confirm(`Sigues en ${g}. Toma otros 15 g de azúcar. ¿Los has tomado? Si no mejoras tras 3 tomas, llama al 112.`);
+ apunta(g,otra?1.5:null,otra?'Hipo: otros 15 g de azúcar':'Hipo: sigue baja');
+ if(otra)localStorage.setItem('marea.hipo',JSON.stringify(Hipo.tomar(ep,Date.now())));
+ pintar()});
+setInterval(()=>{const ep=episodio(),el=$('h_reloj');if(estado.vista!=='hipo'||!el||!ep)return;const s=Hipo.quedan(ep,Date.now());el.textContent=s?Hipo.reloj(s):'Mídete'},1000);
 const alDiaCalc=()=>{if(estado.vista==='calc')Bolo.actualizar(ctxB())};
 setInterval(alDiaCalc,15000);document.addEventListener('visibilitychange',alDiaCalc);
 leerSensor();setInterval(leerSensor,60000);document.addEventListener('visibilitychange',leerSensor);

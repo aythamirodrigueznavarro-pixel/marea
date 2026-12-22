@@ -119,6 +119,7 @@
 
   const cuenta = x => {
     const e = B.refrescar(B.est, x.sensor, Date.now());
+    if (x.hipo) return { ok: false, hipo: true, motivo: 'Tienes una bajada sin cerrar. No te pongas insulina: termina antes «Tengo una hipo».' };
     if (x.fallo) return { ok: false, motivo: 'No se ha podido guardar en el móvil: puede faltar insulina por contar. No uses la calculadora hasta guardar bien (haz una copia).' };
     return B.calcular({ glucosa: num(e.g), raciones: num(e.r), ajuste: e.aj, ahora: Date.now(), registros: x.R, cfg: B.cfg(x.A), bajo: x.A.bajo, sensor: x.sensor });
   };
