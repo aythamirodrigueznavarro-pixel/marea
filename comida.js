@@ -55,7 +55,7 @@
   C.vista = (platos, registros, clave) => {
     const a = C.analisis;
     return `<h1>Comida</h1>
-    <div class="card heroe"><div id="fotoPrev" class="scan" hidden></div><div class="camara">📷</div><b class="medio">¿Cuántos hidratos tiene?</b><div class="mut" style="margin:4px 0 6px">Haz una foto al plato. Es una estimación y puede fallar en varias raciones: revisa siempre los gramos.</div>
+    <div class="card heroe"><div id="fotoPrev" class="scan" hidden></div><div class="camara"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><b class="medio">¿Cuántos hidratos tiene?</b><div class="mut" style="margin:4px 0 6px">Haz una foto al plato. Es una estimación y puede fallar en varias raciones: revisa siempre los gramos.</div>
     ${clave ? '<label class="btn">Hacer o elegir foto<input type="file" id="foto" accept="image/*" hidden></label>' : '<button class="btn alt" data-go="mas">Primero conecta el sensor en Más: la foto usa la misma clave</button>'}</div>
     <div id="estadoComida" class="card aviso" hidden></div>
     ${a ? `<div class="card resultado"><b>Revisa antes de usar</b>${filas(a)}${a.duda ? `<div class="mut">${esc(a.duda)}</div>` : ''}<div class="total ok" id="totalRac">${n1(C.total(a.alimentos))} raciones</div>
