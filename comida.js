@@ -52,15 +52,15 @@
   C.analisis = null; // última foto o producto, pendiente de que se revise
   const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
   const filas = a => a.alimentos.map((x, i) => `<label class="f"><span>${esc(x.nombre)}<div class="mut">${n1(x.hc_por_100g)} g de hidratos por 100 g</div></span><input inputmode="decimal" data-gramos="${i}" value="${x.gramos || ''}" placeholder="gramos"></label>`).join('');
-  C.vista = (platos, registros) => {
+  C.vista = (platos, registros, clave) => {
     const a = C.analisis;
     return `<h1>Comida</h1>
     <div class="card heroe"><div id="fotoPrev" class="scan" hidden></div><div class="camara">📷</div><b class="medio">¿Cuántos hidratos tiene?</b><div class="mut" style="margin:4px 0 6px">Haz una foto al plato. Es una estimación y puede fallar en varias raciones: revisa siempre los gramos.</div>
-    <label class="btn">Hacer o elegir foto<input type="file" id="foto" accept="image/*" hidden></label></div>
+    ${clave ? '<label class="btn">Hacer o elegir foto<input type="file" id="foto" accept="image/*" hidden></label>' : '<button class="btn alt" data-go="mas">Primero conecta el sensor en Más: la foto usa la misma clave</button>'}</div>
     <div id="estadoComida" class="card aviso" hidden></div>
     ${a ? `<div class="card resultado"><b>Revisa antes de usar</b>${filas(a)}${a.duda ? `<div class="mut">${esc(a.duda)}</div>` : ''}<div class="total ok" id="totalRac">${n1(C.total(a.alimentos))} raciones</div>
       <button class="btn" data-usar>Apuntar en un registro</button><button class="btn alt" data-aplato>Guardar en Mis platos</button></div>` : ''}
-    <h2>Mis platos <span>${platos.length || ''}</span></h2><div class="card">${platos.map((p, i) => { const d = C.despues(registros, p.nombre); return `<div class="item"><div class="g hc">${n1(p.hc)}<small>rac</small></div><div data-plato="${i}" style="flex:1;min-width:0"><b>${esc(p.nombre)}</b> ${p.grasa ? '🧈' : ''}<div class="mut">${d ? `${fecha(d.t)}: ${d.antes ? Math.round(d.antes) + ' → ' : 'después '}${Math.round(d.despues)} mg/dL` : 'Toca para apuntarlo'}</div></div><button class="chip" data-quitaplato="${i}" aria-label="Quitar">✕</button></div>`; }).join('') || '<div class="mut">Guarda aquí lo que comes a menudo: es lo más fiable.</div>'}
+    <h2>Mis platos <span>${platos.length || ''}</span></h2><div class="card">${platos.map((p, i) => { const d = C.despues(registros, p.nombre); return `<div class="item" data-plato="${i}"><div class="g hc">${n1(p.hc)}<small>rac</small></div><div style="flex:1;min-width:0"><b>${esc(p.nombre)}</b> ${p.grasa ? '🧈' : ''}<div class="mut">${d ? `${fecha(d.t)}: ${d.antes ? Math.round(d.antes) + ' → ' : 'después '}${Math.round(d.despues)} mg/dL` : 'Toca para apuntarlo'}</div></div><button class="chip" data-quitaplato="${i}" aria-label="Quitar">✕</button></div>`; }).join('') || '<div class="mut">Guarda aquí lo que comes a menudo: es lo más fiable.</div>'}
     <details class="sec"><summary>Añadir un plato</summary><label class="f">Nombre<input type="text" id="p_nombre" maxlength="60"></label><label class="f">Raciones<input inputmode="decimal" id="p_hc"></label><label class="f">Comida grasa (pizza, fritos…)<input type="checkbox" id="p_grasa" style="width:auto"></label><button class="btn alt" data-nuevoplato>Añadir plato</button></details></div>
     <h2>Código de barras</h2><div class="card"><input inputmode="numeric" id="codigo" placeholder="Escribe los números del código" style="width:100%"><button class="btn alt" data-codigo>Buscar producto</button><div class="mut" style="margin-top:6px">Datos de Open Food Facts; comprueba la etiqueta.</div></div>`;
   };
@@ -91,9 +91,10 @@
       fin();
       const j = await r.json();
       if (!r.ok || !j.ok || !Array.isArray(j.alimentos)) return aviso('No se ha podido analizar: ' + (j.fallo || 'error ' + r.status) + '.');
-      C.analisis = { alimentos: j.alimentos, duda: j.duda }; pintar();
+      C.analisis = { alimentos: j.alimentos, duda: j.duda }; repintarComida();
     } catch { fin(); aviso('No se ha podido analizar la foto. Puede que aún no esté activada o que no haya conexión.'); }
   };
+  const repintarComida = () => { if (document.getElementById('estadoComida')) pintar(); };
   C.codigo = async codigo => {
     if (!/^\d{8,14}$/.test(codigo)) return aviso('El código tiene entre 8 y 14 números.');
     aviso('Buscando…');
@@ -101,7 +102,7 @@
       const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${codigo}.json?fields=product_name,product_name_es,nutriments`, { signal: AbortSignal.timeout(15000) });
       const p = C.producto(await r.json());
       if (!p) return aviso('No está en la base de datos o no tiene hidratos. Mira la etiqueta.');
-      C.analisis = { alimentos: [{ ...p, gramos: 0 }], duda: 'Pon los gramos que vas a comer.' }; pintar();
+      C.analisis = { alimentos: [{ ...p, gramos: 0 }], duda: 'Pon los gramos que vas a comer.' }; repintarComida();
     } catch { aviso('No se ha podido buscar. Revisa la conexión.'); }
   };
   if (typeof module !== 'undefined') module.exports = C; else g.Comida = C;

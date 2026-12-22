@@ -4,10 +4,11 @@
   T.TIPOS = { M: ['Mañana', '#ffbe55'], T: ['Tarde', '#22d3ee'], N: ['Noche', '#8b7bff'], L: ['Libre', '#3df5b0'] };
   T.dia = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
-  // Cada registro cuenta en el día natural en que se apunta.
+  // Lo apuntado antes de las 8:00 tras un turno de noche cuenta en el día en que empezó el turno.
+  T.diaDe = (t, turnos) => { const d = new Date(t); if (d.getHours() < 8) { const a = new Date(t); a.setDate(a.getDate() - 1); if (turnos[T.dia(a)] === 'N') return T.dia(a); } return T.dia(t); };
   T.resumen = (registros, turnos, desde, hasta, bajo, alto) => Object.keys(T.TIPOS).map(k => {
-    const rs = registros.filter(r => r.t > desde && r.t <= hasta && turnos[T.dia(r.t)] === k);
-    const dias = new Set(rs.map(r => T.dia(r.t))).size, gl = rs.map(r => r.glucosa).filter(x => x > 0);
+    const rs = registros.filter(r => r.t > desde && r.t <= hasta && turnos[T.diaDe(r.t, turnos)] === k);
+    const dias = new Set(rs.map(r => T.diaDe(r.t, turnos))).size, gl = rs.map(r => r.glucosa).filter(x => x > 0);
     const suma = c => rs.reduce((a, r) => a + (+r[c] || 0), 0), uno = x => Math.round(x * 10) / 10;
     return {
       k, dias, mediciones: gl.length,
@@ -35,7 +36,7 @@
     <div class="fila" style="margin:10px 0 6px"><button type="button" class="chip" data-mes="-1">‹</button><b>${primero.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</b><button type="button" class="chip" data-mes="1">›</button></div>
     <div class="t-cal">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span class="mut">${x}</span>`).join('')}${celdas}</div></div>
     <h2>Cómo te va en cada turno</h2><div class="seg">${[30, 90, 180].map(d => `<button class="${d === dias ? 'on' : ''}" data-tdias="${d}">${d} días</button>`).join('')}</div>${filas}
-    <div class="mut b-pie">Sale de lo que apuntas en el diario. Con pocas mediciones no saques conclusiones.</div>
+    <div class="mut b-pie">Sale de lo que apuntas en el diario. En los turnos de noche, lo apuntado antes de las 8:00 cuenta con la noche anterior. Con pocas mediciones no saques conclusiones.</div>
     <button class="btn alt" data-go="hoy">Volver</button>`;
   };
   if (typeof module !== 'undefined') module.exports = T; else g.Turnos = T;

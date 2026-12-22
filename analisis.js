@@ -69,17 +69,18 @@
     ${tarjeta('Insulina lenta por día', barras(e.diario, 'lenta', 'U', '#22d3ee', '#22d3ee44'), `Media ${n1(e.lenta)} U`)}
     ${tarjeta('Raciones de hidratos por día', barras(e.diario, 'hc', 'raciones', '#ffbe55', '#ffbe5544'), `Media ${n1(e.hc)} los días apuntados`)}
     <div class="card"><b>Por momento del día</b><div class="mut">Media de glucosa y número de mediciones</div>${e.momentos.map(m => `<div class="mom"><span>${esc(m.m)} <small class="mut">(${m.n})</small></span><div><i class="${m.media < A.bajo ? 'low' : m.media > A.alto ? 'hi' : ''}" style="width:${Math.round(100 * m.media / mmax)}%"></i></div><b>${m.media}</b></div>`).join('')}</div>
-    ${peso}<button class="btn" data-pdf>📄 Informe PDF para el endocrino</button>`;
+    ${peso}<button class="btn" data-go="hoja">📄 Hoja e informe para el endocrino</button>`;
   }
 
   // PDF sencillo escrito a mano (A4, Helvetica), para no depender de nada externo.
-  function pdf(e, pf, registros, dias, A, ahora) {
+  function pdf(e, pf, registros, dias, A, ahora, hoja) {
     const paginas = []; let c = [], y = 0;
     const limpio = s => String(s ?? '').replace(/[–—]/g, '-').replace(/[«»“”]/g, '"').replace(/[^\x20-\x7e\xa0-\xff]/g, '').replace(/([\\()])/g, '\\$1');
     const texto = (x, yy, s, tam = 10, negrita) => c.push(`BT /F${negrita ? 2 : 1} ${tam} Tf ${x} ${yy} Td (${limpio(s)}) Tj ET`);
     const rect = (x, yy, w, h, rgb) => c.push(`${rgb} rg ${x} ${yy} ${w} ${h} re f 0 0 0 rg`);
     const nueva = () => { if (c.length) paginas.push(c.join('\n')); c = []; y = 800; };
     nueva();
+    if (hoja) { for (const [t, negrita] of hoja) { if (y < 40) nueva(); if (t) texto(40, y, t, negrita ? 12 : 10, negrita); y -= negrita ? 18 : 15; } nueva(); }
     texto(40, y, 'Informe de diabetes', 18, true); y -= 18;
     texto(40, y, `Últimos ${dias} días, hasta el ${ahora.toLocaleDateString('es-ES')}. Datos apuntados en el diario.`); y -= 26;
     const r = v => v == null ? '-' : Math.round(v);

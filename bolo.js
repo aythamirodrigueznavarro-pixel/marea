@@ -14,7 +14,8 @@
 
   // La glucosa mostrada es siempre la lectura actual, salvo la tecleada a mano hace poco.
   B.refrescar = (e, sensor, ahora) => {
-    if (e.hora && ahora - e.hora > B.CADUCA) { e.hora = 0; e.r = ''; e.aj = 0; e.tocado = false; e.g = ''; e.sensor = false; }
+    if (e.tocado && ahora - (e.hg || 0) > B.CADUCA) { e.tocado = false; e.g = ''; e.sensor = false; }
+    if (e.hora && ahora - e.hora > B.CADUCA) { e.hora = 0; e.r = ''; e.aj = 0; }
     if (e.tocado) return e;
     if (sensor) { e.g = String(Math.round(sensor.v)); e.sensor = true; }
     else if (e.sensor) { e.g = ''; e.sensor = false; }
@@ -79,8 +80,9 @@
     if (glucosa === null && !rac) return { ok: false, motivo: 'Pon tu glucosa, las raciones o las dos cosas.' };
     const umbral = Math.max(70, +bajo || 70);
     if (glucosa !== null && glucosa < umbral) return { ok: false, hipo: true, motivo: `Glucosa baja (${Math.round(glucosa)} mg/dL). Trata primero la bajada con hidratos rápidos y no te pongas insulina ahora.` };
-    const sabida = glucosa === null ? B.conocida(registros, sensor, ahora) : null;
-    if (sabida && sabida.v < umbral) return { ok: false, hipo: true, motivo: `Tu última glucosa es baja (${Math.round(sabida.v)} mg/dL). Vuelve a medirte y trata la bajada antes de ponerte insulina.` };
+    const dedo = B.conocida(registros, null, ahora);
+    const sabida = dedo && dedo.v < umbral ? dedo : B.conocida(registros, sensor, ahora);
+    if (sabida && sabida.v < umbral) return { ok: false, hipo: true, motivo: `Tu última glucosa medida es baja (${Math.round(sabida.v)} mg/dL). Vuelve a medirte y trata la bajada antes de ponerte insulina.` };
     const f = new Date(ahora), ratio = B.tramo(cfg.ratios, f), sens = B.tramo(cfg.sens, f);
     const comida = limpio(rac * ratio.v);
     const correccion = glucosa === null ? 0 : limpio((glucosa - cfg.objetivo) / sens.v);
@@ -120,6 +122,7 @@
   const cuenta = x => {
     const e = B.refrescar(B.est, x.sensor, Date.now());
     if (x.hipo) return { ok: false, hipo: true, motivo: 'Tienes una bajada sin cerrar. No te pongas insulina: termina antes «Tengo una hipo».' };
+    if (x.pendiente) return { ok: false, motivo: 'Tienes un registro a medias con insulina rápida. Guárdalo o vacíalo antes de calcular.' };
     if (x.fallo) return { ok: false, motivo: 'No se ha podido guardar en el móvil: puede faltar insulina por contar. No uses la calculadora hasta guardar bien (haz una copia).' };
     return B.calcular({ glucosa: num(e.g), raciones: num(e.r), ajuste: e.aj, ahora: Date.now(), registros: x.R, cfg: B.cfg(x.A), bajo: x.A.bajo, sensor: x.sensor });
   };
@@ -139,6 +142,7 @@
     const r = cuenta(x), c = B.cfg(x.A), e = B.est;
     if (!r.ok) return `<div class="card b-res ${r.hipo ? 'b-hipo' : ''}"><b class="medio ${r.hipo ? 'low' : ''}">${r.hipo ? 'No te pongas insulina' : 'Dosis orientativa'}</b><div class="mut" style="margin-top:6px">${esc(r.motivo)}</div></div>`;
     const s = x.sensor, av = [...r.avisos];
+    if (x.enfermo) av.unshift('Estás en modo enfermo: la cuenta no lo tiene en cuenta. Sigue la pauta de tu endocrino y mira cetonas.');
     if (e.sensor && s && /[↓↘]/.test(s.flecha || '')) av.unshift('El sensor marca que estás bajando y la calculadora no lo tiene en cuenta.');
     const fila = (t, d, v) => `<div class="b-fila"><span>${t}<small>${d}</small></span><b>${v}</b></div>`;
     const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + n(Math.abs(v));
@@ -152,6 +156,7 @@
     ${r.dosis > 0 && !r.tope ? `<button class="btn" data-b="apuntar" data-u="${r.dosis}">Me pongo ${n(r.dosis)} U: guardar en el diario</button>` : ''}</div>`;
   };
 
+  const fin = err => err.length ? `<div class="card b-hipo"><b>Falta por completar</b>${err.map(t => `<div class="mut">· ${esc(t)}</div>`).join('')}</div>` : '<button class="btn" data-b="listo">Usar la calculadora</button>';
   const ajustes = (x, err) => {
     const c = B.cfg(x.A);
     const tramos = (k, unidad) => c[k].map((t, i) => `<div class="b-tramo"><span class="mut">desde</span><input type="time" data-bt="${k}:${i}:h" value="${esc(t.h)}"><input inputmode="decimal" data-bt="${k}:${i}:v" value="${t.v == null ? '' : n(t.v)}" placeholder="${unidad}">${c[k].length > 1 ? `<button type="button" data-bq="${k}:${i}">✕</button>` : ''}</div>`).join('') + `<button type="button" class="chip" data-bmas="${k}">＋ Añadir otra hora</button>`;
@@ -163,7 +168,7 @@
     <h2>Lo demás</h2><div class="card">${uno('objetivo', 'Objetivo (mg/dL)', '—')}${uno('dia', 'Duración de la rápida (horas)', '—')}
     <label class="f">Precisión de la dosis<select data-bs="paso"><option value="">—</option><option value="1" ${c.paso === 1 ? 'selected' : ''}>1 U</option><option value="0.5" ${c.paso === 0.5 ? 'selected' : ''}>0,5 U</option></select></label>
     ${uno('max', 'Dosis máxima de una vez (U)', '—')}<div class="mut" style="margin-top:6px">La dosis máxima es un tope de seguridad: si la cuenta sale mayor, casi seguro que hay un dato mal escrito.</div></div>
-    ${err.length ? `<div class="card b-hipo"><b>Falta por completar</b>${err.map(t => `<div class="mut">· ${esc(t)}</div>`).join('')}</div>` : '<button class="btn" data-b="listo">Usar la calculadora</button>'}
+    <div id="b_fin">${fin(err)}</div>
     <button class="btn alt" data-go="mas">Volver</button>`;
   };
 
@@ -192,9 +197,10 @@
     const res = () => B.actualizar(x());
     document.addEventListener('input', ev => {
       const el = ev.target, e = B.est;
-      if (el.id === 'b_g') { e.g = el.value; e.sensor = false; e.tocado = true; e.hora = Date.now(); res(); }
+      if (el.id === 'b_g') { e.g = el.value; e.sensor = false; e.tocado = true; e.hg = Date.now(); res(); }
       if (el.id === 'b_r') { e.r = el.value; e.hora = Date.now(); res(); }
     });
+    const repasar = () => { const d = document.getElementById('b_fin'); if (d) d.innerHTML = fin(B.validar(B.cfg(x().A))); };
     document.addEventListener('change', ev => {
       const el = ev.target, c = () => B.cfg(x().A);
       if (el.id === 'bfile') {
@@ -206,8 +212,8 @@
           alert('Ajustes cargados. Repásalos antes de usar la calculadora.');
         });
       }
-      if (el.dataset.bt) { const [k, i, campo] = el.dataset.bt.split(':'); c()[k][+i][campo] = campo === 'h' ? el.value : num(el.value); x().guardar(); x().pintar(); }
-      else if (el.dataset.bs) { c()[el.dataset.bs] = num(el.value); x().guardar(); x().pintar(); }
+      if (el.dataset.bt) { const [k, i, campo] = el.dataset.bt.split(':'); c()[k][+i][campo] = campo === 'h' ? el.value : num(el.value); B.est.editar = true; x().guardar(); repasar(); }
+      else if (el.dataset.bs) { c()[el.dataset.bs] = num(el.value); B.est.editar = true; x().guardar(); repasar(); }
     });
     document.addEventListener('click', ev => {
       const t = s => ev.target.closest(s), e = B.est, c = () => B.cfg(x().A); let b;

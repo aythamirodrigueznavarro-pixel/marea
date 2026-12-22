@@ -36,8 +36,9 @@
   const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   L.fecha = (f, h) => {
-    const s = (f + ' ' + (h || '')).trim();
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T]*(\d{1,2})?:?(\d{2})?/);
+    let s = (f + ' ' + (h || '')).trim();
+    const ap = /\s*([ap])\.?\s?m\.?$/i.exec(s); if (ap) s = s.slice(0, ap.index);
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T]*(\d{1,2})?:?(\d{2})?(?::\d{2})?/);
     let y, mo, d, H, M;
     if (m) [, y, mo, d, H, M] = m;
     else {
@@ -45,6 +46,7 @@
       if (!m) return null;
       [, d, mo, y, H, M] = m;
     }
+    if (ap) { if (!(H >= 1 && H <= 12)) return null; H = +H % 12 + (ap[1].toLowerCase() === 'p' ? 12 : 0); }
     const t = new Date(+y, mo - 1, +d, +(H || 0), +(M || 0));
     return t.getMonth() === mo - 1 && t.getDate() === +d ? t.getTime() : null;
   };
@@ -93,6 +95,15 @@
     return { registros, saltadas, columnas: Object.keys(idx) };
   };
 
+  // Hay una lenta sin apuntar si ya pasó su hora (hace menos de 12 h) y no consta desde 6 h antes.
+  L.lentaPendiente = (hora, registros, ahora) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(hora || ''); if (!m) return false;
+    const d = new Date(ahora); d.setHours(+m[1], +m[2], 0, 0);
+    if (d.getTime() >= ahora) d.setDate(d.getDate() - 1);
+    const s = d.getTime();
+    return ahora - s < 12 * 36e5 && !registros.some(r => r.lenta && r.t >= s - 6 * 36e5 && r.t <= ahora);
+  };
+
   L.clave = r => [r.t, r.glucosa || '', r.hc || '', r.rapida || '', r.lenta || ''].join('|');
   // Las cifras llegadas como texto se convierten; si una no se entiende, el archivo no vale.
   L.normalizar = r => {
@@ -106,11 +117,14 @@
     return o;
   };
   L.fundir = (actuales, nuevos) => {
-    const vistos = new Set(actuales.map(L.clave)), ids = new Set(actuales.map(r => r.id)), out = actuales.slice(); let n = 0;
+    const vistos = new Map(), ids = new Set(actuales.map(r => r.id)), out = actuales.slice(); let n = 0;
+    const ver = r => { const k = L.clave(r); if (!vistos.has(k)) vistos.set(k, []); vistos.get(k).push(r); };
+    const repetido = r => (vistos.get(L.clave(r)) || []).some(o => ['nota', 'ejercicio', 'peso'].every(c => !o[c] || !r[c] || o[c] === r[c]));
+    actuales.forEach(ver);
     for (const bruto of nuevos) {
       const r = L.normalizar(bruto);
       if (r.id && ids.has(r.id)) continue; // ya está: manda el del móvil
-      if (!vistos.has(L.clave(r))) { const id = r.id || L.id(); vistos.add(L.clave(r)); ids.add(id); out.push({ ...r, id }); n++; }
+      if (!repetido(r)) { const id = r.id || L.id(); ver(r); ids.add(id); out.push({ ...r, id }); n++; }
     }
     return { lista: out.sort((a, b) => b.t - a.t), nuevos: n };
   };
