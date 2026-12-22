@@ -48,9 +48,10 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:linear-gradient(13
 <nav>
  <button data-go="hoy"><i>◎</i>Hoy</button><button data-go="diario"><i>☰</i>Diario</button>
  <button class="plus" data-go="nuevo" aria-label="Nuevo registro">＋</button>
- <button data-go="zonas"><i>📍</i>Zonas</button><button data-go="mas"><i>⋯</i>Más</button>
+ <button data-go="graficos"><i>📈</i>Gráficos</button><button data-go="mas"><i>⋯</i>Más</button>
 </nav>
-<script src="logica.js?v=87c542e5"></script>
+<script src="logica.js?v=75a434d1"></script>
+<script src="analisis.js?v=f0d02fd9"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -118,8 +119,11 @@ zonas(){
  ${ZONAS.map(([z,x,y])=>{const r=ult(z),d=r?Math.floor((Date.now()-r.t)/864e5):null;return `<g class="zone" data-zona="${z}"><circle cx="${x}" cy="${y}" r="14" fill="${d===null?'#5a6488':d<1?'#ff5c7a':d<3?'#ffbe55':'#3df5b0'}"/><text x="${x}" y="${y+4}" font-size="11" text-anchor="middle" fill="#061018">${d===null?'':d+'d'}</text></g>`}).join('')}</svg></div>
  <div class="mut">Toca una zona para apuntar un pinchazo ahí.</div>`;
 },
+graficos(){
+ return Analisis.vista(pasados(),estado.dias,A);
+},
 mas(){
- return `<h1>Más</h1><h2>Tu historial de Diabetes:M</h2><div class="card">
+ return `<h1>Más</h1><button class="btn alt" data-go="zonas">📍 Dónde te pinchas</button><h2>Tu historial de Diabetes:M</h2><div class="card">
  <label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label>
  <label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div></div>
  <h2>Sensor Libre</h2><div class="card"><div class="mut" id="estadoSensor">${esc(textoSensor())}</div>
@@ -152,7 +156,7 @@ async function leerSensor(){
 }
 const textoSensor=()=>!clave()?'Sin conectar.':!vivo?'Leyendo el Libre…':vivo.fallo?'No se puede leer: '+vivo.fallo+'.':`Conectado: ${vivo.v} mg/dL, ${vivo.min<1?'ahora':'hace '+vivo.min+' min'}.`;
 
-const estado={vista:'hoy',filtro:'Todo',max:150,edit:null};
+const estado={vista:'hoy',filtro:'Todo',dias:14,max:150,edit:null};
 function momentoAhora(){const h=new Date().getHours();return h<7?'Noche':h<11?'Desayuno':h<16?'Comida':h<19?'Tentempié':h<23?'Cena':'Noche'}
 function pintar(){V.innerHTML=vistas[estado.vista]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===estado.vista))}
 function ir(v){estado.vista=v;pintar();scrollTo(0,0)}
@@ -165,6 +169,9 @@ document.addEventListener('click',async e=>{
  const t=s=>e.target.closest(s);let x;
  if(x=t('[data-go]')){estado.edit=null;return ir(x.dataset.go)}
  if(x=t('[data-filtro]')){estado.filtro=x.dataset.filtro;estado.max=150;return pintar()}
+ if(x=t('[data-dias]')){estado.dias=+x.dataset.dias;return pintar()}
+ if(x=t('[data-tip]')){const c=x.closest('.card').querySelector('[data-salida]');if(c)c.textContent=x.dataset.tip;return}
+ if(t('[data-pdf]')){const ahora=new Date(),p=pasados();return bajar(`marea-informe-${hoyISO()}.pdf`,Analisis.pdf(L.estadistica(p,estado.dias,+ahora,A.bajo,A.alto),L.perfil(p,estado.dias,+ahora),p.filter(r=>r.t>+ahora-estado.dias*864e5),estado.dias,A,ahora),'application/pdf')}
  if(t('[data-mas]')){estado.max+=150;return pintar()}
  if(x=t('[data-zona]')){estado.edit=null;ir('nuevo');$('f_zona').value=x.dataset.zona;return}
  if(x=t('[data-id]')){estado.edit=R.find(r=>r.id===x.dataset.id);return ir('nuevo')}

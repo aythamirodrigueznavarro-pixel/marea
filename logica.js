@@ -123,5 +123,39 @@
     return { v, t, min: Math.max(0, min), flecha: ['', '↓', '↘', '→', '↗', '↑'][j.tendencia] || '' };
   };
 
+  // Estadística del diario en un periodo de N días que termina en «ahora».
+  L.estadistica = (lista, dias, ahora, bajo, alto) => {
+    const r = lista.filter(x => x.t > ahora - dias * 864e5 && x.t <= ahora), g = r.filter(x => x.glucosa).map(x => x.glucosa);
+    const media = g.length ? g.reduce((a, b) => a + b, 0) / g.length : null;
+    const dt = g.length > 1 ? Math.sqrt(g.reduce((a, v) => a + (v - media) ** 2, 0) / (g.length - 1)) : null;
+    // Muy baja < 54 y muy alta > 250; baja y alta según los ajustes.
+    const rangos = [0, 0, 0, 0, 0];
+    for (const v of g) rangos[v < Math.min(54, bajo) ? 0 : v < bajo ? 1 : v <= alto ? 2 : v <= Math.max(250, alto) ? 3 : 4]++;
+    const porDia = {};
+    for (const x of r) {
+      const d = new Date(x.t), k = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const o = porDia[k] ??= { t: k, rapida: 0, lenta: 0, hc: 0 };
+      o.rapida += x.rapida || 0; o.lenta += x.lenta || 0; o.hc += x.hc || 0;
+    }
+    const diario = Object.values(porDia).sort((a, b) => a.t - b.t);
+    const mediaDe = k => { const v = diario.filter(d => d[k] > 0); return v.length ? v.reduce((a, d) => a + d[k], 0) / v.length : null; };
+    const cat = {};
+    for (const x of r) if (x.glucosa) { const c = cat[x.momento || 'Sin momento'] ??= { n: 0, s: 0 }; c.n++; c.s += x.glucosa; }
+    return {
+      registros: r.length, n: g.length, media, dt, cv: dt && 100 * dt / media,
+      hba1c: media && (media + 46.7) / 28.7, min: g.length ? Math.min(...g) : null, max: g.length ? Math.max(...g) : null,
+      rangos, diario, rapida: mediaDe('rapida'), lenta: mediaDe('lenta'), hc: mediaDe('hc'),
+      momentos: Object.entries(cat).map(([m, c]) => ({ m, n: c.n, media: Math.round(c.s / c.n) })).sort((a, b) => b.n - a.n),
+      pesos: r.filter(x => x.peso).map(x => ({ t: x.t, v: x.peso })).sort((a, b) => a.t - b.t)
+    };
+  };
+  // Perfil del día: para cada franja de 2 horas, mediana y percentiles 10 y 90.
+  L.perfil = (lista, dias, ahora) => {
+    const f = Array.from({ length: 12 }, () => []);
+    for (const x of lista) if (x.glucosa && x.t > ahora - dias * 864e5 && x.t <= ahora) f[Math.floor(new Date(x.t).getHours() / 2)].push(x.glucosa);
+    const q = (v, p) => { const i = (v.length - 1) * p, a = Math.floor(i); return v[a] + (v[Math.ceil(i)] - v[a]) * (i - a); };
+    return f.map((v, i) => { v.sort((a, b) => a - b); return v.length ? { h: i * 2, n: v.length, p10: q(v, .1), p50: q(v, .5), p90: q(v, .9) } : null; });
+  };
+
   if (typeof module !== 'undefined') module.exports = L; else g.L = L;
 })(this);
