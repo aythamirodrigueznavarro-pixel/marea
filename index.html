@@ -123,7 +123,7 @@ mas(){
  <label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label>
  <label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div></div>
  <h2>Sensor Libre</h2><div class="card"><div class="mut" id="estadoSensor">${esc(textoSensor())}</div>
- ${clave()?'<button class="btn alt" data-quitar>Desconectar</button>':'<input type="password" id="clave" placeholder="Pega aquí tu clave" autocomplete="off" autocapitalize="off" style="width:100%;margin-top:10px"><button class="btn" data-conectar>Conectar</button>'}</div>
+ ${clave()?'<button class="btn alt" data-quitar>Desconectar</button>':'<input type="password" id="clave" placeholder="Pega aquí tu clave" autocomplete="off" autocapitalize="off" style="width:100%;margin-top:10px"><button class="btn" data-conectar>Conectar</button><label class="btn alt">Elegir el archivo de la clave<input type="file" id="kfile" hidden></label>'}</div>
  <h2>Copias</h2><div class="card"><div class="mut">${R.length} registros en este móvil. ${A.copia?'Última copia '+hace(A.copia):'Sin copias todavía'}.</div>
  <button class="btn" data-copia>Guardar copia</button><label class="btn alt">Recuperar una copia<input type="file" id="json" accept=".json,application/json" hidden></label>
  <button class="btn alt" data-excel>Exportar para Excel (CSV)</button></div>
@@ -187,6 +187,7 @@ document.addEventListener('change',async e=>{
  const el=e.target;
  if(el.dataset.aj){const k=el.dataset.aj,num=k==='bajo'||k==='alto',v=num?L.num(el.value):el.value.trim();if(v){const antes=A[k];A[k]=v;if(A.bajo>=A.alto){A[k]=antes;alert('El límite bajo debe ser menor que el alto.')}guardar()}return pintar()}
  const f=el.files?.[0];if(!f)return;
+ if(el.id==='kfile'){const k=(await f.slice(0,500).text()).trim();if(!/^[!-~]{20,100}$/.test(k))return alert('Ese archivo no es el de la clave. Es clave-glucosa.txt.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  const texto=await f.text(), gramos=$('unidad').value==='g';
  if(el.id==='csv'){const res=L.importar(texto,gramos);
   if(res.error){$('res').textContent=res.error+'. Columnas del archivo: '+res.cabecera.join(', ');return}
