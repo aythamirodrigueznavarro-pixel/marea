@@ -5,16 +5,18 @@
   const COL = ['#e0325c', '#ff5c7a', '#3df5b0', '#ffbe55', '#e08a1e'];
   const n1 = x => x == null ? '—' : String(Math.round(x * 10) / 10).replace('.', ',');
   const fdia = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-  const dato = (t, v, extra) => `<div class="card" style="margin:0"><div class="mut">${t}</div><b style="font-size:24px">${v}</b>${extra ? `<div class="mut">${extra}</div>` : ''}</div>`;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const tarjeta = (titulo, cuerpo, ayuda) => `<div class="card"><b>${titulo}</b><div class="mut" data-salida>${ayuda || 'Toca para ver el valor'}</div>${cuerpo}</div>`;
+  const suave = pts => pts.reduce((d, p, i, a) => { if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`; const q = a[i - 1], mx = ((q[0] + p[0]) / 2).toFixed(1); return d + `C${mx} ${q[1].toFixed(1)} ${mx} ${p[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }, '');
+  let uid = 0;
 
-  function barras(diario, clave, unidad) {
+  function barras(diario, clave, unidad, c1, c2) {
     const v = diario.filter(d => d[clave] > 0);
     if (!v.length) return '<div class="mut">Sin datos en este periodo.</div>';
-    const max = Math.max(...diario.map(d => d[clave])), w = 340 / diario.length;
-    return `<svg viewBox="0 0 340 100" style="margin-top:8px">${diario.map((d, i) => {
+    const max = Math.max(...diario.map(d => d[clave])), w = 340 / diario.length, id = 'bg' + (++uid);
+    return `<svg viewBox="0 0 340 100" style="margin-top:8px"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${diario.map((d, i) => {
       const h = 72 * d[clave] / max, tip = `${fdia(d.t)}: ${n1(d[clave])} ${unidad}`;
-      return `<g data-tip="${tip}"><rect x="${i * w}" y="0" width="${w}" height="90" fill="transparent"/><rect x="${i * w + 1}" y="${90 - h}" width="${Math.max(1, w - 2)}" height="${h}" rx="${Math.min(4, w / 3)}" fill="#6d7bff"/></g>`;
+      return `<g data-tip="${tip}"><rect x="${i * w}" y="0" width="${w}" height="90" fill="transparent"/><rect class="crece" style="animation-delay:${(i * 12)}ms" x="${i * w + 1}" y="${90 - h}" width="${Math.max(1, w - 2)}" height="${h}" rx="${Math.min(4, w / 3)}" fill="url(#${id})"/></g>`;
     }).join('')}<path d="M0 90.5H340" stroke="#ffffff33"/><text x="0" y="9" fill="#93a0c4" font-size="9">máx. ${n1(max)}</text></svg>`;
   }
 
@@ -22,32 +24,51 @@
     const v = p.filter(Boolean);
     if (v.length < 2) return '<div class="mut">Faltan mediciones para dibujar el día.</div>';
     const max = Math.max(A.alto + 20, ...v.map(x => x.p90)), Y = x => 130 - (x - 40) * 122 / (max - 40), X = x => 30 + (x.h + 1) * 306 / 24;
-    const linea = k => v.map(x => `${X(x)},${Y(x[k])}`).join(' ');
-    return `<svg viewBox="0 0 340 146" style="margin-top:8px"><rect x="30" y="${Y(A.alto)}" width="310" height="${Y(A.bajo) - Y(A.alto)}" fill="#3df5b014"/>
+    const pts = k => v.map(x => [X(x), Y(x[k])]);
+    return `<svg viewBox="0 0 340 146" style="margin-top:8px"><defs><linearGradient id="pf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d7bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+    <rect x="30" y="${Y(A.alto)}" width="310" height="${Y(A.bajo) - Y(A.alto)}" rx="6" fill="#3df5b012"/>
     ${[A.bajo, A.alto].map(x => `<path d="M30 ${Y(x)}H340" stroke="#ffffff26" stroke-dasharray="3 3"/><text x="0" y="${Y(x) + 3}" fill="#93a0c4" font-size="9">${x}</text>`).join('')}
-    <polygon points="${linea('p90')} ${v.slice().reverse().map(x => `${X(x)},${Y(x.p10)}`).join(' ')}" fill="#6d7bff44"/>
-    <polyline points="${linea('p50')}" fill="none" stroke="#8d99ff" stroke-width="2"/>
-    ${v.map(x => `<g data-tip="${x.h}–${x.h + 2} h: mediana ${Math.round(x.p50)} (de ${Math.round(x.p10)} a ${Math.round(x.p90)}), ${x.n} mediciones"><rect x="${X(x) - 12}" y="0" width="25" height="130" fill="transparent"/><circle cx="${X(x)}" cy="${Y(x.p50)}" r="4" fill="#8d99ff" stroke="#10152a" stroke-width="2"/></g>`).join('')}
+    <path d="${suave(pts('p90'))}${suave(pts('p10').reverse()).replace('M', 'L')}Z" fill="url(#pf)" opacity=".28"/>
+    <path class="traza" pathLength="1" d="${suave(pts('p50'))}" fill="none" stroke="url(#pf)" stroke-width="2.5" stroke-linecap="round"/>
+    ${v.map(x => `<g data-tip="${x.h}–${x.h + 2} h: mediana ${Math.round(x.p50)} (de ${Math.round(x.p10)} a ${Math.round(x.p90)}), ${x.n} mediciones"><rect x="${X(x) - 12}" y="0" width="25" height="130" fill="transparent"/><circle cx="${X(x)}" cy="${Y(x.p50)}" r="4" fill="#fff" stroke="#10152a" stroke-width="2"/></g>`).join('')}
     ${[0, 6, 12, 18, 24].map(h => `<text x="${30 + h * 306 / 24}" y="143" fill="#93a0c4" font-size="9" text-anchor="middle">${h} h</text>`).join('')}</svg>`;
+  }
+
+  function calendario(lista, dias, ahora, A) {
+    const m = {};
+    for (const x of lista) if (x.glucosa && x.t > ahora - dias * 864e5 && x.t <= ahora) {
+      const d = new Date(x.t), o = m[new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()] ??= { n: 0, s: 0 };
+      o.n++; o.s += x.glucosa;
+    }
+    const h = new Date(ahora), cel = [];
+    for (let i = dias - 1; i >= 0; i--) { const d = new Date(h.getFullYear(), h.getMonth(), h.getDate() - i); cel.push({ d, o: m[d.getTime()] }); }
+    return `<div class="cal">${'LMXJVSD'.split('').map(l => `<span>${l}</span>`).join('')}${'<u></u>'.repeat((cel[0].d.getDay() + 6) % 7)}${cel.map(({ d, o }) => {
+      const med = o && o.s / o.n, c = !o ? '' : med < A.bajo ? 'low' : med > A.alto ? 'hi' : 'ok';
+      return `<i class="${c}" data-tip="${fdia(d)}: ${o ? `media ${Math.round(med)} mg/dL, ${o.n} ${o.n === 1 ? 'medición' : 'mediciones'}` : 'sin mediciones'}">${d.getDate()}</i>`;
+    }).join('')}</div>`;
   }
 
   function vista(lista, dias, A) {
     const ahora = Date.now(), e = L.estadistica(lista, dias, ahora, A.bajo, A.alto);
-    const chips = `<div class="chips" style="margin:10px 0">${[7, 14, 30, 90].map(d => `<button class="chip ${d === dias ? 'on' : ''}" data-dias="${d}">${d} días</button>`).join('')}</div>`;
+    const chips = `<div class="seg">${[7, 14, 30, 90].map(d => `<button class="${d === dias ? 'on' : ''}" data-dias="${d}">${d} días</button>`).join('')}</div>`;
     if (!e.n) return `<h1>Gráficos</h1>${chips}<div class="card mut">No hay mediciones en este periodo.</div>`;
-    const pct = i => 100 * e.rangos[i] / e.n;
-    const rango = `<div style="display:flex;gap:2px;height:14px;margin:10px 0">${e.rangos.map((c, i) => c ? `<i data-tip="${NOMBRES[i]}: ${c} ${c === 1 ? 'medición' : 'mediciones'} (${n1(pct(i))}%)" style="flex:${c};background:${COL[i]};border-radius:4px"></i>` : '').join('')}</div>
-      ${e.rangos.map((c, i) => `<div style="display:flex;gap:8px;align-items:center;font-size:14px"><i style="width:10px;height:10px;border-radius:3px;background:${COL[i]}"></i>${NOMBRES[i]}<span style="margin-left:auto">${c} · ${n1(pct(i))}%</span></div>`).join('')}`;
+    const pct = i => 100 * e.rangos[i] / e.n, C = 2 * Math.PI * 40; let off = 0;
+    const anillo = `<div class="anillo"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff10" stroke-width="11"/>${e.rangos.map((c, i) => {
+      if (!c) return ''; const len = C * c / e.n, t = `<circle data-tip="${NOMBRES[i]}: ${c} ${c === 1 ? 'medición' : 'mediciones'} (${n1(pct(i))}%)" cx="50" cy="50" r="40" fill="none" stroke="${COL[i]}" stroke-width="11" stroke-dasharray="${Math.max(.5, len - 1.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return t;
+    }).join('')}</svg><div><b>${Math.round(pct(2))}%</b><span class="mut">en rango</span></div></div>`;
+    const kv = (k, v) => `<div class="kv"><span class="mut">${k}</span><b>${v}</b></div>`;
+    const leyenda = e.rangos.map((c, i) => `<div class="kv" style="font-size:14px"><span><i class="punto" style="background:${COL[i]}"></i>${NOMBRES[i]}</span><span>${c} · ${n1(pct(i))}%</span></div>`).join('');
+    const mmax = Math.max(...e.momentos.map(x => x.media));
     const peso = e.pesos.length ? `<div class="card"><b>Peso</b><div class="mut">Último: ${n1(e.pesos.at(-1).v)} kg · de ${n1(Math.min(...e.pesos.map(x => x.v)))} a ${n1(Math.max(...e.pesos.map(x => x.v)))} kg</div></div>` : '';
     return `<h1>Gráficos</h1>${chips}
-    <div class="two">${dato('Media', Math.round(e.media), 'mg/dL · ' + e.n + ' mediciones')}${dato('HbA1c estimada', n1(e.hba1c) + '%', 'no sustituye al análisis')}</div>
-    <div class="two">${dato('Más baja / alta', Math.round(e.min) + ' / ' + Math.round(e.max))}${dato('Variabilidad', e.cv ? Math.round(e.cv) + '%' : '—', 'desviación ' + (e.dt ? Math.round(e.dt) : '—'))}</div>
-    ${tarjeta('Por rangos', rango, 'Sobre tus mediciones apuntadas')}
+    <div class="card"><div class="fila">${anillo}<div style="flex:1">${kv('Media', Math.round(e.media) + ' <small>mg/dL</small>')}${kv('HbA1c estimada', n1(e.hba1c) + '%')}${kv('Variabilidad', e.cv ? Math.round(e.cv) + '%' : '—')}${kv('Mín. / máx.', Math.round(e.min) + ' / ' + Math.round(e.max))}</div></div>
+    <div class="mut" data-salida style="margin:10px 0 4px">${e.n} mediciones apuntadas. La HbA1c estimada no sustituye al análisis.</div>${leyenda}</div>
+    ${tarjeta('Día a día', calendario(lista, dias, ahora, A), 'Verde: media en rango · ámbar: alta · rojo: baja. Toca un día')}
     ${tarjeta('Tu día tipo', perfil(L.perfil(lista, dias, ahora), A), 'Línea: mediana. Sombra: lo habitual (10–90)')}
-    ${tarjeta('Insulina rápida por día', barras(e.diario, 'rapida', 'U'), `Media ${n1(e.rapida)} U los días que hubo`)}
-    ${tarjeta('Insulina lenta por día', barras(e.diario, 'lenta', 'U'), `Media ${n1(e.lenta)} U`)}
-    ${tarjeta('Raciones de hidratos por día', barras(e.diario, 'hc', 'raciones'), `Media ${n1(e.hc)} los días apuntados`)}
-    <div class="card"><b>Por momento del día</b>${e.momentos.map(m => `<div class="item" style="padding:7px 0"><span>${m.m}</span><span style="margin-left:auto">${m.media} mg/dL <span class="mut">(${m.n})</span></span></div>`).join('')}</div>
+    ${tarjeta('Insulina rápida por día', barras(e.diario, 'rapida', 'U', '#8d99ff', '#6d7bff55'), `Media ${n1(e.rapida)} U los días que hubo`)}
+    ${tarjeta('Insulina lenta por día', barras(e.diario, 'lenta', 'U', '#22d3ee', '#22d3ee44'), `Media ${n1(e.lenta)} U`)}
+    ${tarjeta('Raciones de hidratos por día', barras(e.diario, 'hc', 'raciones', '#ffbe55', '#ffbe5544'), `Media ${n1(e.hc)} los días apuntados`)}
+    <div class="card"><b>Por momento del día</b><div class="mut">Media de glucosa y número de mediciones</div>${e.momentos.map(m => `<div class="mom"><span>${esc(m.m)} <small class="mut">(${m.n})</small></span><div><i class="${m.media < A.bajo ? 'low' : m.media > A.alto ? 'hi' : ''}" style="width:${Math.round(100 * m.media / mmax)}%"></i></div><b>${m.media}</b></div>`).join('')}</div>
     ${peso}<button class="btn" data-pdf>📄 Informe PDF para el endocrino</button>`;
   }
 

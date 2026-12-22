@@ -81,12 +81,49 @@ nav .plus svg{width:30px;height:30px;stroke-width:2.4}
 .celda{stroke:#9fb0e0;stroke-width:.6;cursor:pointer}.celda.sel{fill:#6d7bff;stroke:#fff;stroke-width:2}
 .caras[data-c=del] .det,.caras[data-c=det] .del{display:none}.caras svg{max-height:64vh}
 details summary{list-style:none;cursor:pointer}details summary::-webkit-details-marker{display:none}details summary b{color:var(--ok);font-weight:600}
+h1{background:linear-gradient(100deg,#fff 30%,#9fb0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+small{font-size:.6em;font-weight:500;color:var(--mut)}
+.card{position:relative}
+.btn{position:relative;overflow:hidden}.btn:not(.alt):not(.del)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff66 50%,transparent 65%);transform:translateX(-120%);animation:brillo 4.5s ease-in-out infinite}
+@keyframes brillo{55%,100%{transform:translateX(120%)}}
+nav button.on::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-top:-1px}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#ffffff10;color:#c9d2ee;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pill.hc{background:#ffbe5522;color:#ffd58f}.pill.ra{background:#6d7bff33;color:#c3c9ff}.pill.le{background:#22d3ee26;color:#9eeaf7}.pill.ej{background:#3df5b022;color:#9af7d3}
+.g small{display:block;font-size:10px;margin-top:-2px}.g.hc{background:#ffbe551f;color:#ffd58f}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.tile{position:relative;overflow:hidden;text-align:left;font:inherit;color:var(--txt);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 26%,transparent),#ffffff08 70%);border:1px solid var(--line);border-radius:24px;padding:52px 14px 14px;min-height:124px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;transition:transform .15s}
+.tile:active{transform:scale(.96)}.tile .ti{position:absolute;top:12px;left:14px;font-size:26px}.tile::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--c);opacity:.22;filter:blur(18px)}
+.seg{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:4px;margin:12px 0}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;padding:8px 0;border-radius:12px;transition:background .25s,color .25s}.seg button.on{background:var(--a);color:#fff;box-shadow:0 4px 14px #6d7bff55}
+.anillo{position:relative;width:138px;height:138px;flex:none}.anillo svg{transform:rotate(-90deg)}.anillo circle{transition:stroke-width .2s}
+.anillo>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}.anillo b{font-size:34px;letter-spacing:-1.5px;color:var(--ok)}
+.entra .anillo svg{animation:gira .9s var(--e) both}@keyframes gira{from{transform:rotate(-270deg);opacity:0}}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.kv:last-child{border:0}.kv b{font-size:17px}
+.punto{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center}.cal span{font-size:10px;color:var(--mut)}
+.cal i{font-style:normal;font-size:11px;aspect-ratio:1.25;border-radius:9px;display:grid;place-items:center;background:#ffffff0a;color:var(--mut)}
+.cal i.ok{background:#3df5b033;color:#bfffe6}.cal i.hi{background:#ffbe5545;color:#ffe2ad}.cal i.low{background:#ff5c7a55;color:#ffd0d8}
+.mom{display:grid;grid-template-columns:44% 1fr 34px;gap:8px;align-items:center;font-size:13px;padding:6px 0}.mom div{height:8px;background:#ffffff0d;border-radius:5px;overflow:hidden}
+.mom i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3df5b066,#3df5b0)}.mom i.hi{background:linear-gradient(90deg,#ffbe5566,#ffbe55)}.mom i.low{background:linear-gradient(90deg,#ff5c7a66,#ff5c7a)}.mom b{text-align:right}
+.entra .crece{transform-box:fill-box;transform-origin:bottom;animation:crece .6s var(--e) both}@keyframes crece{from{transform:scaleY(0)}}
+.camara{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:linear-gradient(135deg,#ffbe5533,#6d7bff44);box-shadow:0 0 40px #6d7bff44,inset 0 1px 0 #ffffff33}
+.scan{height:190px;border-radius:20px;background:#0008 center/cover;margin-bottom:12px;position:relative;overflow:hidden}
+.scan.on::after{content:"";position:absolute;left:0;right:0;height:46px;background:linear-gradient(#3df5b000,#3df5b077);border-bottom:2px solid var(--ok);animation:escanea 1.6s ease-in-out infinite alternate}@keyframes escanea{from{top:-46px}to{top:calc(100% - 46px)}}
+.resultado{border-color:#3df5b055}.total{font-size:38px;font-weight:750;letter-spacing:-1.5px;margin:8px 0 2px}
+.patron{display:flex;gap:12px;align-items:center;font-size:15px}.patron>span{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:700;background:#ffbe5522;color:var(--hi)}.patron.low>span{background:#ff5c7a26;color:var(--low)}.patron.low,.patron.hi{color:var(--txt)}
+.antdes{display:flex;align-items:center;gap:8px;font-size:24px;letter-spacing:-.5px}.antdes span{color:var(--mut);font-size:16px}
+details.sec{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}details.sec summary{padding:10px 0;color:var(--ok);font-weight:600}
+details.gr{margin-bottom:10px}details.gr>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px;border-radius:22px;background:var(--glass);border:1px solid var(--line);font-weight:600}
+details.gr>summary span{color:var(--mut);font-weight:400;font-size:13px;text-align:right}details.gr[open]>summary{border-radius:22px 22px 0 0;border-bottom:0}details.gr[open]>.card{border-radius:0 0 22px 22px;border-top:0;margin:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 108px);transform:translate(-50%,30px);background:#10162cee;border:1px solid #3df5b066;color:var(--ok);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:.35s var(--e);z-index:9}#toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="aurora"></div>
 <main id="v"></main>
+<div id="toast" role="status"></div>
 <nav>
  <button data-go="hoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Hoy</button>
  <button data-go="diario"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Diario</button>
@@ -95,8 +132,8 @@ details summary{list-style:none;cursor:pointer}details summary::-webkit-details-
  <button data-go="mas"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>Más</button>
 </nav>
 <script src="logica.js?v=75a434d1"></script>
-<script src="analisis.js?v=f0d02fd9"></script>
-<script src="comida.js?v=b44c2dbb"></script>
+<script src="analisis.js?v=51db20ae"></script>
+<script src="comida.js?v=49bb4348"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -115,7 +152,8 @@ const hora=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-d
 const hace=t=>{const m=Math.round((Date.now()-t)/6e4);return m<60?`hace ${m} min`:m<2880?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`};
 const n=x=>String(x).replace('.',',');
 const detalle=r=>[hora(r.t),r.hc&&n(r.hc)+' rac',r.rapida&&n(r.rapida)+' U rápida',r.lenta&&n(r.lenta)+' U lenta',r.ejercicio&&'ejercicio '+n(r.ejercicio)+' min',r.plato,r.grasa&&'comida grasa',r.zona,r.peso&&n(r.peso)+' kg',r.nota&&'«'+r.nota+'»'].filter(Boolean).map(esc).join(' · ');
-const fila=r=>`<div class="item" data-id="${esc(r.id)}"><div class="g ${cls(r.glucosa)}">${r.glucosa?Math.round(r.glucosa):'—'}</div><div>${esc(r.momento||'Registro')}<div class="mut">${detalle(r)}</div></div></div>`;
+const pill=(c,t)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const fila=r=>`<div class="item" data-id="${esc(r.id)}"><div class="g ${cls(r.glucosa)}">${r.glucosa?Math.round(r.glucosa):'—'}</div><div style="flex:1;min-width:0"><div class="fila"><span>${esc(r.momento||'Registro')}</span><span class="mut">${hora(r.t)}</span></div><div class="pills">${[r.hc&&pill('hc',n(r.hc)+' rac'),r.rapida&&pill('ra',n(r.rapida)+' U rápida'),r.lenta&&pill('le',n(r.lenta)+' U lenta'),r.ejercicio&&pill('ej',n(r.ejercicio)+' min'),r.plato&&pill('',r.plato),r.grasa&&pill('','grasa'),r.zona&&pill('',r.zona),r.peso&&pill('',n(r.peso)+' kg')].filter(Boolean).join('')}</div>${r.nota?`<div class="mut" style="margin-top:4px">«${esc(r.nota)}»</div>`:''}</div></div>`;
 const pasados=()=>R.filter(r=>r.t<=Date.now());
 
 // Mapa del cuerpo: delante (abdomen y muslos) y detrás (brazos, lumbar, glúteos y muslos), en casillas. Los lados son los de la persona.
@@ -150,13 +188,14 @@ hoy(){
  if(pts.length>1){const max=Math.max(A.alto+30,...pts.map(q=>q.g)),min=Math.min(A.bajo-20,...pts.map(q=>q.g)),Y=g=>118-(g-min)*106/(max-min),t0=pts[0].t,t1=pts.at(-1).t;
   curvaPts=pts.map((q,i)=>({...q,x:8+(esS?(q.t-t0)/(t1-t0):i/(pts.length-1))*324,y:Y(q.g)}));
   const linea=curvaPts.map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' '),ult=curvaPts.at(-1);
+  const marcas=esS?p.filter(r=>r.t>=t0&&r.t<=t1&&(r.rapida||r.hc)).map(r=>{const x=(8+(r.t-t0)/(t1-t0)*324).toFixed(1);return `<path d="M${x} 16V126" stroke="#ffffff40" stroke-dasharray="2 3"/><text x="${x}" y="11" text-anchor="middle" class="eje" style="fill:#f4f7ff">${[r.rapida&&n(r.rapida)+' U',r.hc&&n(r.hc)+' rac'].filter(Boolean).join(' · ')}</text>`}).join(''):'';
   curva=`<div class="card"><div class="fila"><b>${esS?'Sensor · 3 h':'Últimas mediciones'}</b><span class="mut" id="scrub">Desliza el dedo por la curva</span></div>
   <svg data-curva viewBox="0 0 340 130"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".34"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
   <rect y="${Y(A.alto)}" width="340" height="${Y(A.bajo)-Y(A.alto)}" rx="6" fill="#3df5b00f"/><text x="4" y="${Y(A.alto)-3}" class="eje">${A.alto}</text><text x="4" y="${Y(A.bajo)+10}" class="eje">${A.bajo}</text>
   <polygon points="8,128 ${linea} ${ult.x.toFixed(1)},128" fill="url(#cg)"/><polyline class="traza" pathLength="1" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linea}"/>
   ${esS?'':curvaPts.map(q=>`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="3" fill="${COLOR[cls(q.g)]}"/>`).join('')}
   <circle class="pulso" cx="${ult.x.toFixed(1)}" cy="${ult.y.toFixed(1)}" r="5" fill="${col}"/>
-  <g id="cursor" opacity="0"><path d="M0 4V128" stroke="#ffffff55"/><circle id="cursorP" r="5" fill="#fff"/></g></svg></div>`}
+  ${marcas}<g id="cursor" opacity="0"><path d="M0 4V128" stroke="#ffffff55"/><circle id="cursorP" r="5" fill="#fff"/></g></svg></div>`}
  const ini=new Date().setHours(0,0,0,0),hoyR=p.filter(r=>r.t>=ini),suma=k=>Math.round(hoyR.reduce((a,r)=>a+(r[k]||0),0)*10)/10;
  const tira=`<div class="tira"><div><b>${hoyR.filter(r=>r.glucosa).length}</b><span>mediciones</span></div><div><b>${n(suma('hc'))}</b><span>raciones</span></div><div><b>${n(suma('rapida'))}</b><span>U rápida</span></div><div><b class="${hoyR.some(r=>r.lenta)?'ok':''}">${hoyR.some(r=>r.lenta)?'✓':'—'}</b><span>lenta hoy</span></div></div>`;
  const dosis=(k,nom)=>{const r=p.find(x=>x[k]);return `<div class="card"><div class="mut">💉 ${esc(nom)}</div><b class="medio">${r?hace(r.t):'sin datos'}</b><div class="mut">${r?n(r[k])+' U · '+hora(r.t):''}</div></div>`};
@@ -211,22 +250,23 @@ extras(){
 graficos(){
  return Analisis.vista(pasados(),estado.dias,A);
 },
+calc(){
+ return `<h1>Calculadora</h1><div class="card heroe"><div class="camara">🧮</div><b class="medio">Todavía no está activada</b><div class="mut" style="margin-top:6px">Propondrá una dosis a partir de tus raciones, tu glucosa, tu ratio y tu sensibilidad, y siempre la confirmarás tú. No es un producto sanitario validado, así que falta tu confirmación por escrito antes de construirla.</div></div><button class="btn alt" data-go="mas">Volver</button>`;
+},
 mas(){
- return `<h1>Más</h1><button class="btn alt" data-go="comida">🍽 Comida y foto</button><button class="btn alt" data-go="extras">🎾 Ejercicio y patrones</button><button class="btn alt" data-go="zonas">📍 Dónde te pinchas</button><h2>Tu historial de Diabetes:M</h2><div class="card">
- <label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label>
- <label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div></div>
- <h2>Sensor Libre</h2><div class="card"><div class="mut" id="estadoSensor">${esc(textoSensor())}</div>
- ${clave()?'<button class="btn alt" data-quitar>Desconectar</button>':'<input type="password" id="clave" placeholder="Pega aquí tu clave" autocomplete="off" autocapitalize="off" style="width:100%;margin-top:10px"><button class="btn" data-conectar>Conectar</button><label class="btn alt">Elegir el archivo de la clave<input type="file" id="kfile" hidden></label>'}</div>
- <h2>Copias</h2><div class="card"><div class="mut">${R.length} registros en este móvil. ${A.copia?'Última copia '+hace(A.copia):'Sin copias todavía'}.</div>
- <button class="btn" data-copia>Guardar copia</button><label class="btn alt">Recuperar una copia<input type="file" id="json" accept=".json,application/json" hidden></label>
- <button class="btn alt" data-excel>Exportar para Excel (CSV)</button></div>
- <h2>Ajustes</h2><div class="card">
- <label class="f">Glucosa baja si es menor de<input inputmode="numeric" data-aj="bajo" value="${A.bajo}"></label>
+ const gr=(k,t,r,c)=>`<details class="gr" data-sec="${k}" ${estado.abre[k]?'open':''}><summary>${t}<span>${r}</span></summary><div class="card">${c}</div></details>`;
+ const tile=(go,i,t,d,c)=>`<button class="tile" data-go="${go}" style="--c:${c}"><span class="ti">${i}</span><b>${t}</b><span class="mut">${d}</span></button>`;
+ return `<h1>Más</h1><div class="tiles">${tile('comida','🍽','Comida y foto',P.length?P.length+' platos guardados':'Foto, platos y código','#ffbe55')}${tile('extras','🎾','Ejercicio y patrones','Antes y después','#3df5b0')}${tile('zonas','📍','Dónde te pinchas','Delante y detrás','#ff5c7a')}${tile('calc','🧮','Calculadora','Pendiente de activar','#6d7bff')}</div>
+ <h2>Tus datos</h2>
+ ${gr('sensor','Sensor Libre',`<span id="estadoSensor">${esc(textoSensor())}</span>`,clave()?'<button class="btn alt" data-quitar>Desconectar</button>':'<input type="password" id="clave" placeholder="Pega aquí tu clave" autocomplete="off" autocapitalize="off" style="width:100%"><button class="btn" data-conectar>Conectar</button><label class="btn alt">Elegir el archivo de la clave<input type="file" id="kfile" hidden></label>')}
+ ${gr('copias','Copias',`${R.length} registros · ${A.copia?'copia '+hace(A.copia):'sin copia'}`,`<button class="btn" data-copia>Guardar copia</button><label class="btn alt">Recuperar una copia<input type="file" id="json" accept=".json,application/json" hidden></label><button class="btn alt" data-excel>Exportar para Excel (CSV)</button>`)}
+ ${gr('importar','Importar de Diabetes:M','archivo CSV',`<label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label><label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div>`)}
+ ${gr('ajustes','Ajustes',`rango ${A.bajo}–${A.alto}`,`<label class="f">Glucosa baja si es menor de<input inputmode="numeric" data-aj="bajo" value="${A.bajo}"></label>
  <label class="f">Alta si es mayor de<input inputmode="numeric" data-aj="alto" value="${A.alto}"></label>
  <label class="f">Insulina rápida<input type="text" data-aj="rapida" value="${esc(A.rapida)}"></label>
  <label class="f">Insulina lenta<input type="text" data-aj="lenta" value="${esc(A.lenta)}"></label>
  <label class="f">Hora de la lenta<input type="time" data-aj="horaLenta" value="${esc(A.horaLenta)}"></label>
- <button class="btn alt" data-ics>Añadir aviso diario al Calendario</button></div>`;
+ <button class="btn alt" data-ics>Añadir aviso diario al Calendario</button>`)}`;
 }};
 
 const SENSOR_URL='https://n8n.arnpropiedades.com/webhook/plan-padel-glucosa';
@@ -247,7 +287,7 @@ async function leerSensor(){
 }
 const textoSensor=()=>!clave()?'Sin conectar.':!vivo?'Leyendo el Libre…':vivo.fallo?'No se puede leer: '+vivo.fallo+'.':`Conectado: ${vivo.v} mg/dL, ${vivo.min<1?'ahora':'hace '+vivo.min+' min'}.`;
 
-const estado={vista:'hoy',filtro:'Todo',q:'',cara:'del',zonaIni:'',dias:14,max:150,edit:null};
+const estado={vista:'hoy',abre:{sensor:!localStorage.getItem('marea.clave')},filtro:'Todo',q:'',cara:'del',zonaIni:'',dias:14,max:150,edit:null};
 function momentoAhora(){const h=new Date().getHours();return h<7?'Noche':h<11?'Desayuno':h<16?'Comida':h<19?'Tentempié':h<23?'Cena':'Noche'}
 function pintar(){V.innerHTML=vistas[estado.vista]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===estado.vista))}
 function contar(el,a,b){const t0=performance.now();(function f(t){const k=Math.min(1,Math.max(0,(t-t0)/700));el.textContent=Math.round(a+(b-a)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)}
@@ -255,6 +295,8 @@ function ir(v){estado.vista=v;V.classList.remove('entra');void V.offsetWidth;V.c
 function scrub(e){const s=e.target.closest?.('[data-curva]');if(!s||!curvaPts.length)return;const b=s.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*340,q=curvaPts.reduce((a,c)=>Math.abs(c.x-x)<Math.abs(a.x-x)?c:a);
  $('cursor').setAttribute('opacity',1);$('cursor').setAttribute('transform',`translate(${q.x} 0)`);$('cursorP').setAttribute('cy',q.y);
  $('scrub').innerHTML=`<b class="${cls(q.g)}">${Math.round(q.g)}</b> mg/dL · ${new Date(q.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hora(q.t)}`}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.sec;if(k)estado.abre[k]=e.target.open},true);
 document.addEventListener('pointermove',scrub);document.addEventListener('pointerdown',scrub);
 document.addEventListener('input',e=>{if(e.target.id==='f_glucosa')e.target.className='gl '+cls(L.num(e.target.value))});
 function bajar(nombre,texto,tipo){const f=new File([texto],nombre,{type:tipo});
@@ -292,7 +334,7 @@ document.addEventListener('click',async e=>{
   if(!(r.glucosa||r.hc||r.rapida||r.lenta||r.peso||r.nota||r.ejercicio||r.plato))return alert('El registro está vacío.');
   const rep=['rapida','lenta'].find(k=>r[k]&&R.some(o=>o.id!==r.id&&o[k]&&Math.abs(o.t-r.t)<(k==='lenta'?12:1)*36e5));
   if(rep&&!confirm(`Ya hay ${rep==='lenta'?A.lenta:A.rapida} apuntada hace poco. ¿Guardar igualmente?`))return;
-  R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar())ir('hoy');return}
+  R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar()){ir('hoy');toast('Guardado ✓')}return}
  if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');if(!/^[!-~]{20,100}$/.test(k))return alert('Eso no parece la clave (tiene espacios o no tiene el largo esperado). Cópiala otra vez.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
  if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A,platos:P}),'application/json')){A.copia=Date.now();guardar();pintar()}return}

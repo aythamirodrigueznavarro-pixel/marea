@@ -55,21 +55,21 @@
   C.vista = (platos, registros) => {
     const a = C.analisis;
     return `<h1>Comida</h1>
-    <h2>Foto del plato</h2><div class="card"><div class="mut">Es una estimación y puede fallar en varias raciones. Revisa los gramos.</div>
-    <label class="btn">📷 Hacer o elegir foto<input type="file" id="foto" accept="image/*" hidden></label></div>
-    <h2>Código de barras</h2><div class="card"><input inputmode="numeric" id="codigo" placeholder="Escribe los números del código" style="width:100%"><button class="btn alt" data-codigo>Buscar producto</button><div class="mut">Datos de Open Food Facts; comprueba la etiqueta.</div></div>
+    <div class="card heroe"><div id="fotoPrev" class="scan" hidden></div><div class="camara">📷</div><b class="medio">¿Cuántos hidratos tiene?</b><div class="mut" style="margin:4px 0 6px">Haz una foto al plato. Es una estimación y puede fallar en varias raciones: revisa siempre los gramos.</div>
+    <label class="btn">Hacer o elegir foto<input type="file" id="foto" accept="image/*" hidden></label></div>
     <div id="estadoComida" class="card aviso" hidden></div>
-    ${a ? `<div class="card"><b>Revisa antes de usar</b>${filas(a)}${a.duda ? `<div class="mut">${esc(a.duda)}</div>` : ''}<div style="font-size:30px;margin-top:8px" class="ok" id="totalRac">${n1(C.total(a.alimentos))} raciones</div>
+    ${a ? `<div class="card resultado"><b>Revisa antes de usar</b>${filas(a)}${a.duda ? `<div class="mut">${esc(a.duda)}</div>` : ''}<div class="total ok" id="totalRac">${n1(C.total(a.alimentos))} raciones</div>
       <button class="btn" data-usar>Apuntar en un registro</button><button class="btn alt" data-aplato>Guardar en Mis platos</button></div>` : ''}
-    <h2>Mis platos</h2><div class="card">${platos.map((p, i) => { const d = C.despues(registros, p.nombre); return `<div class="item"><div data-plato="${i}" style="flex:1">${esc(p.nombre)} ${p.grasa ? '🧈' : ''}<div class="mut">${n1(p.hc)} raciones${d ? ` · ${fecha(d.t)}: ${d.antes ? Math.round(d.antes) + ' → ' : 'después '}${Math.round(d.despues)} mg/dL` : ''}</div></div><button class="chip" data-quitaplato="${i}">✕</button></div>`; }).join('') || '<div class="mut">Guarda aquí lo que comes a menudo.</div>'}
-    <label class="f">Nombre<input type="text" id="p_nombre" maxlength="60"></label><label class="f">Raciones<input inputmode="decimal" id="p_hc"></label><label class="f">Comida grasa (pizza, fritos…)<input type="checkbox" id="p_grasa" style="width:auto"></label><button class="btn alt" data-nuevoplato>Añadir plato</button></div>`;
+    <h2>Mis platos <span>${platos.length || ''}</span></h2><div class="card">${platos.map((p, i) => { const d = C.despues(registros, p.nombre); return `<div class="item"><div class="g hc">${n1(p.hc)}<small>rac</small></div><div data-plato="${i}" style="flex:1;min-width:0"><b>${esc(p.nombre)}</b> ${p.grasa ? '🧈' : ''}<div class="mut">${d ? `${fecha(d.t)}: ${d.antes ? Math.round(d.antes) + ' → ' : 'después '}${Math.round(d.despues)} mg/dL` : 'Toca para apuntarlo'}</div></div><button class="chip" data-quitaplato="${i}" aria-label="Quitar">✕</button></div>`; }).join('') || '<div class="mut">Guarda aquí lo que comes a menudo: es lo más fiable.</div>'}
+    <details class="sec"><summary>Añadir un plato</summary><label class="f">Nombre<input type="text" id="p_nombre" maxlength="60"></label><label class="f">Raciones<input inputmode="decimal" id="p_hc"></label><label class="f">Comida grasa (pizza, fritos…)<input type="checkbox" id="p_grasa" style="width:auto"></label><button class="btn alt" data-nuevoplato>Añadir plato</button></details></div>
+    <h2>Código de barras</h2><div class="card"><input inputmode="numeric" id="codigo" placeholder="Escribe los números del código" style="width:100%"><button class="btn alt" data-codigo>Buscar producto</button><div class="mut" style="margin-top:6px">Datos de Open Food Facts; comprueba la etiqueta.</div></div>`;
   };
   C.vistaExtras = (registros, A) => {
     const p = C.patrones(registros, Date.now(), A.bajo, A.alto), e = C.ejercicios(registros, A.bajo);
-    const v = x => x == null ? '—' : Math.round(x);
+    const v = x => x == null ? '—' : Math.round(x), cl = x => x == null ? '' : x < A.bajo ? 'low' : x > A.alto ? 'hi' : 'ok';
     return `<h1>Ejercicio y patrones</h1>
-    <h2>Últimos 14 días</h2><div class="card">${p.map(x => `<div class="item ${x.tipo}">${x.texto}</div>`).join('') || '<div class="mut">Sin patrones repetidos con las mediciones apuntadas.</div>'}<div class="mut">Coméntalos con tu equipo médico antes de cambiar nada.</div></div>
-    <h2>Deporte: antes → después</h2><div class="card">${e.map(x => `<div class="item"><div>${fecha(x.t)}${x.min ? ` · ${x.min} min` : ''}<div class="mut">antes ${v(x.antes)} → después ${v(x.despues)} mg/dL${x.bajas ? ` · <span class="low">${x.bajas} bajas en 24 h</span>` : ''}</div></div></div>`).join('') || '<div class="mut">Apunta los minutos de ejercicio en un registro para compararlo.</div>'}</div>`;
+    <h2>Últimos 14 días</h2>${p.map(x => `<div class="card patron ${x.tipo}"><span>${x.tipo === 'low' ? '↓' : '↑'}</span><div>${x.texto}</div></div>`).join('') || '<div class="card mut">Sin patrones repetidos con las mediciones apuntadas.</div>'}<div class="mut" style="margin:0 4px">Coméntalos con tu equipo médico antes de cambiar nada.</div>
+    <h2>Deporte: antes → después</h2>${e.map(x => `<div class="card"><div class="fila"><div><b>${fecha(x.t)}</b>${x.min ? ` <span class="mut">· ${x.min} min</span>` : ''}<div class="mut">${x.bajas ? `<span class="low">${x.bajas} bajas en las 24 h siguientes</span>` : 'Sin bajas apuntadas en 24 h'}</div></div><div class="antdes"><b class="${cl(x.antes)}">${v(x.antes)}</b><span>→</span><b class="${cl(x.despues)}">${v(x.despues)}</b></div></div></div>`).join('') || '<div class="card mut">Apunta los minutos de ejercicio en un registro para compararlo.</div>'}`;
   };
 
   const aviso = t => { const e = document.getElementById('estadoComida'); if (e) { e.hidden = !t; e.textContent = t || ''; } };
@@ -82,13 +82,17 @@
   C.foto = async (file, clave) => {
     if (!clave) return aviso('Primero conecta el sensor en Más: la foto usa la misma clave.');
     aviso('Analizando la foto…');
+    const pv = document.getElementById('fotoPrev');
+    if (pv) { pv.hidden = false; pv.style.backgroundImage = `url(${URL.createObjectURL(file)})`; pv.classList.add('on'); }
+    const fin = () => document.getElementById('fotoPrev')?.classList.remove('on');
     try {
       const r = await fetch(FOTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Plan-Key': clave }, body: JSON.stringify({ imagen: await reducir(file) }), signal: AbortSignal.timeout(60000) });
-      if (r.status === 404) return aviso('La foto todavía no está activada en tu servidor.');
+      if (r.status === 404) { fin(); return aviso('La foto todavía no está activada en tu servidor.'); }
+      fin();
       const j = await r.json();
       if (!r.ok || !j.ok || !Array.isArray(j.alimentos)) return aviso('No se ha podido analizar: ' + (j.fallo || 'error ' + r.status) + '.');
       C.analisis = { alimentos: j.alimentos, duda: j.duda }; pintar();
-    } catch { aviso('No se ha podido analizar la foto. Puede que aún no esté activada o que no haya conexión.'); }
+    } catch { fin(); aviso('No se ha podido analizar la foto. Puede que aún no esté activada o que no haya conexión.'); }
   };
   C.codigo = async codigo => {
     if (!/^\d{8,14}$/.test(codigo)) return aviso('El código tiene entre 8 y 14 números.');
