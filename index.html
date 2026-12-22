@@ -52,13 +52,15 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:linear-gradient(13
 </nav>
 <script src="logica.js?v=75a434d1"></script>
 <script src="analisis.js?v=f0d02fd9"></script>
+<script src="comida.js?v=b44c2dbb"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 let R=leer('marea.registros',[]);
-let A=Object.assign({bajo:70,alto:180,rapida:'Rápida',lenta:'Lenta',copia:0},leer('marea.ajustes',{}));
-function guardar(){try{localStorage.setItem('marea.registros',JSON.stringify(R));localStorage.setItem('marea.ajustes',JSON.stringify(A));return true}catch{alert('No se ha podido guardar: falta espacio. Haz una copia ahora.');return false}}
+let A=Object.assign({bajo:70,alto:180,rapida:'Rápida',lenta:'Lenta',copia:0,horaLenta:''},leer('marea.ajustes',{}));
+let P=leer('marea.platos',[]);
+function guardar(){try{localStorage.setItem('marea.registros',JSON.stringify(R));localStorage.setItem('marea.ajustes',JSON.stringify(A));localStorage.setItem('marea.platos',JSON.stringify(P));return true}catch{alert('No se ha podido guardar: falta espacio. Haz una copia ahora.');return false}}
 navigator.storage?.persist?.();
 const MOMENTOS=['En ayunas','Antes del desayuno','Desayuno','Después del desayuno','Antes de la comida','Comida','Después de la comida','Antes de la cena','Cena','Después de la cena','Antes de acostarse','Noche','Antes del ejercicio','Después del ejercicio','Tentempié','Otro'];
 const ZONAS=[['Brazo izq.',76,120],['Brazo der.',224,120],['Abdomen arriba izq.',128,162],['Abdomen arriba der.',172,162],['Abdomen abajo izq.',128,192],['Abdomen abajo der.',172,192],['Muslo izq.',126,265],['Muslo der.',174,265]];
@@ -67,7 +69,7 @@ const cls=g=>!g?'':g<A.bajo?'low':g>A.alto?'hi':'ok';
 const hora=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 const hace=t=>{const m=Math.round((Date.now()-t)/6e4);return m<60?`hace ${m} min`:m<2880?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`};
 const n=x=>String(x).replace('.',',');
-const detalle=r=>[hora(r.t),r.hc&&n(r.hc)+' rac',r.rapida&&n(r.rapida)+' U rápida',r.lenta&&n(r.lenta)+' U lenta',r.ejercicio&&'ejercicio '+n(r.ejercicio)+' min',r.zona,r.peso&&n(r.peso)+' kg',r.nota&&'«'+r.nota+'»'].filter(Boolean).map(esc).join(' · ');
+const detalle=r=>[hora(r.t),r.hc&&n(r.hc)+' rac',r.rapida&&n(r.rapida)+' U rápida',r.lenta&&n(r.lenta)+' U lenta',r.ejercicio&&'ejercicio '+n(r.ejercicio)+' min',r.plato,r.grasa&&'comida grasa',r.zona,r.peso&&n(r.peso)+' kg',r.nota&&'«'+r.nota+'»'].filter(Boolean).map(esc).join(' · ');
 const fila=r=>`<div class="item" data-id="${esc(r.id)}"><div class="g ${cls(r.glucosa)}">${r.glucosa?Math.round(r.glucosa):'—'}</div><div>${esc(r.momento||'Registro')}<div class="mut">${detalle(r)}</div></div></div>`;
 const pasados=()=>R.filter(r=>r.t<=Date.now());
 
@@ -86,8 +88,12 @@ hoy(){
  let curva='';
  if(pts.length>1){const max=Math.max(A.alto+20,...pts.map(r=>r.glucosa)),Y=g=>115-(g-40)*110/(max-40),X=i=>8+i*324/(pts.length-1);
   curva=`<div class="card"><div class="mut">${hoyS.length>2?'Sensor, últimas 3 h (con la app abierta)':`Tus últimas ${pts.length} mediciones`}</div><svg viewBox="0 0 340 120"><rect y="${Y(A.alto)}" width="340" height="${Y(A.bajo)-Y(A.alto)}" fill="#3df5b012"/><polyline fill="none" stroke="#3df5b0" stroke-width="2.5" points="${pts.map((r,i)=>X(i)+','+Y(r.glucosa)).join(' ')}"/>${pts.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.glucosa)}" r="3.5" fill="${{ok:'#3df5b0',hi:'#ffbe55',low:'#ff5c7a'}[cls(r.glucosa)]}"/>`).join('')}</svg></div>`}
+ const grasa=p.find(r=>r.grasa&&Date.now()-r.t<6*36e5)?'<div class="card aviso">Comida grasa hace poco: la glucosa puede subir horas después. Revísala.</div>':'';
+ const hl=A.horaLenta&&new Date(new Date().toDateString()+' '+A.horaLenta).getTime();
+ const falta=hl&&Date.now()>hl&&!p.some(r=>r.lenta&&Date.now()-r.t<18*36e5)?`<div class="card aviso">No has apuntado la ${esc(A.lenta)} de hoy. Comprueba si te la pusiste antes de hacer nada.</div>`:'';
  const copia=R.length&&Date.now()-A.copia>7*864e5?'<div class="card aviso" data-go="mas">Hace más de una semana que no guardas una copia. Toca aquí.</div>':'';
- return `<h1>Hoy</h1>${baja}${sensor}${copia}
+ return `<h1>Hoy</h1>${baja}${falta}${grasa}${sensor}${copia}
+ <div class="chips" style="margin-top:10px"><button class="chip" data-go="comida">🍽 Comida y foto</button><button class="chip" data-go="extras">🎾 Ejercicio y patrones</button></div>
  <div class="orb"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff14" stroke-width="5" stroke-dasharray="207 277" stroke-linecap="round"/><circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${arco} 277"/></svg>
  <div class="c"><div class="mut">${v?'sensor '+v.flecha:'último registro'}</div><b class="${cls(u?.glucosa)}">${u?Math.round(u.glucosa):'—'}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div></div></div>
  ${curva}<div class="two">${dosis('rapida',A.rapida)}${dosis('lenta',A.lenta)}</div>
@@ -109,6 +115,7 @@ nuevo(){
  return `<h1>${estado.edit?'Editar registro':'Nuevo registro'}</h1><div class="card" style="margin-top:12px">
  <label class="f">Fecha y hora<input type="datetime-local" id="f_t" value="${loc}"></label>${sel('momento','Momento',MOMENTOS)}
  ${campo('glucosa',!estado.edit&&fresco()?'Glucosa (del sensor)':'Glucosa (mg/dL)')}${campo('hc','Raciones HC (10 g)')}${campo('rapida',A.rapida+' (U)')}${campo('lenta',A.lenta+' (U)')}</div>
+ <div class="card">${P.length?`<label class="f">Plato guardado<select id="f_plato"><option value="">—</option>${[...new Set([...P.map(x=>x.nombre),r.plato].filter(Boolean))].map(o=>`<option ${o===r.plato?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:''}<label class="f">Comida grasa<input type="checkbox" id="f_grasa" style="width:auto" ${r.grasa?'checked':''}></label>${campo('ejercicio','Ejercicio (min)')}</div>
  <div class="card">${sel('zona','Zona de pinchazo',ZONAS.map(z=>z[0]))}${sel('dedo','Dedo',DEDOS)}${campo('peso','Peso (kg)')}<textarea id="f_nota" placeholder="Nota (puedes dictarla con el micrófono del teclado)">${esc(r.nota)}</textarea></div>
  <button class="btn" data-guardar>Guardar</button>${estado.edit?'<button class="btn del" data-borrar>Borrar este registro</button>':''}`;
 },
@@ -117,13 +124,20 @@ zonas(){
  return `<h1>Dónde te pinchas</h1><div class="mut">Verde: 3 días o más · naranja: 1 o 2 · rojo: hoy · gris: sin datos</div>
  <div class="card" style="margin-top:12px"><svg viewBox="40 0 220 380"><g fill="#24304e" stroke="#3b4a72" stroke-width="2"><circle cx="150" cy="38" r="27"/><path d="M118 72Q150 64 182 72L212 88Q226 96 232 130L246 210L230 214L206 134L196 118L192 200L200 225L192 370H164L154 250H146L136 370H108L100 225L108 200L104 118L94 134L70 214L54 210L68 130Q74 96 88 88Z"/></g>
  ${ZONAS.map(([z,x,y])=>{const r=ult(z),d=r?Math.floor((Date.now()-r.t)/864e5):null;return `<g class="zone" data-zona="${z}"><circle cx="${x}" cy="${y}" r="14" fill="${d===null?'#5a6488':d<1?'#ff5c7a':d<3?'#ffbe55':'#3df5b0'}"/><text x="${x}" y="${y+4}" font-size="11" text-anchor="middle" fill="#061018">${d===null?'':d+'d'}</text></g>`}).join('')}</svg></div>
- <div class="mut">Toca una zona para apuntar un pinchazo ahí.</div>`;
+ <div class="mut">Toca una zona para apuntar un pinchazo ahí.</div>
+ <h2>Dedos</h2><div class="chips">${DEDOS.map(d=>{const r=pasados().find(x=>x.dedo===d);return `<button class="chip" data-dedo="${d}">${d} · ${r?Math.floor((Date.now()-r.t)/864e5)+'d':'—'}</button>`}).join('')}</div>`;
+},
+comida(){
+ return Comida.vista(P,R);
+},
+extras(){
+ return Comida.vistaExtras(pasados(),A);
 },
 graficos(){
  return Analisis.vista(pasados(),estado.dias,A);
 },
 mas(){
- return `<h1>Más</h1><button class="btn alt" data-go="zonas">📍 Dónde te pinchas</button><h2>Tu historial de Diabetes:M</h2><div class="card">
+ return `<h1>Más</h1><button class="btn alt" data-go="comida">🍽 Comida y foto</button><button class="btn alt" data-go="extras">🎾 Ejercicio y patrones</button><button class="btn alt" data-go="zonas">📍 Dónde te pinchas</button><h2>Tu historial de Diabetes:M</h2><div class="card">
  <label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label>
  <label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div></div>
  <h2>Sensor Libre</h2><div class="card"><div class="mut" id="estadoSensor">${esc(textoSensor())}</div>
@@ -135,7 +149,9 @@ mas(){
  <label class="f">Glucosa baja si es menor de<input inputmode="numeric" data-aj="bajo" value="${A.bajo}"></label>
  <label class="f">Alta si es mayor de<input inputmode="numeric" data-aj="alto" value="${A.alto}"></label>
  <label class="f">Insulina rápida<input type="text" data-aj="rapida" value="${esc(A.rapida)}"></label>
- <label class="f">Insulina lenta<input type="text" data-aj="lenta" value="${esc(A.lenta)}"></label></div>`;
+ <label class="f">Insulina lenta<input type="text" data-aj="lenta" value="${esc(A.lenta)}"></label>
+ <label class="f">Hora de la lenta<input type="time" data-aj="horaLenta" value="${esc(A.horaLenta)}"></label>
+ <button class="btn alt" data-ics>Añadir aviso diario al Calendario</button></div>`;
 }};
 
 const SENSOR_URL='https://n8n.arnpropiedades.com/webhook/plan-padel-glucosa';
@@ -173,28 +189,40 @@ document.addEventListener('click',async e=>{
  if(x=t('[data-tip]')){const c=x.closest('.card').querySelector('[data-salida]');if(c)c.textContent=x.dataset.tip;return}
  if(t('[data-pdf]')){const ahora=new Date(),p=pasados();return bajar(`marea-informe-${hoyISO()}.pdf`,Analisis.pdf(L.estadistica(p,estado.dias,+ahora,A.bajo,A.alto),L.perfil(p,estado.dias,+ahora),p.filter(r=>r.t>+ahora-estado.dias*864e5),estado.dias,A,ahora),'application/pdf')}
  if(t('[data-mas]')){estado.max+=150;return pintar()}
+ if(x=t('[data-dedo]')){estado.edit=null;ir('nuevo');$('f_dedo').value=x.dataset.dedo;return}
+ if(t('[data-ics]')){if(!A.horaLenta)return alert('Pon primero la hora de la lenta.');return bajar('aviso-lenta.ics',Comida.ics(A.horaLenta,'Insulina lenta',new Date()),'text/calendar')}
+ if(t('[data-codigo]'))return Comida.codigo($('codigo').value.replace(/\s/g,''));
+ if(t('[data-usar]')){const h=Comida.total(Comida.analisis.alimentos);if(!h)return alert('Pon los gramos.');Comida.analisis=null;estado.edit=null;ir('nuevo');$('f_hc').value=n(h);return}
+ if(t('[data-aplato]')){const h=Comida.total(Comida.analisis.alimentos),nom=h&&prompt('Nombre del plato',Comida.analisis.alimentos.map(a=>a.nombre).join(', ').slice(0,60));if(!h)return alert('Pon los gramos.');if(!nom?.trim())return;P=P.filter(p=>p.nombre!==nom.trim()).concat({nombre:nom.trim(),hc:h});guardar();return pintar()}
+ if(t('[data-nuevoplato]')){const nom=$('p_nombre').value.trim(),h=L.num($('p_hc').value);if(!nom||!(h>=0))return alert('Pon el nombre y las raciones.');P=P.filter(p=>p.nombre!==nom).concat({nombre:nom,hc:h,grasa:$('p_grasa').checked});guardar();return pintar()}
+ if(x=t('[data-quitaplato]')){if(confirm('¿Quitar este plato?')){P.splice(+x.dataset.quitaplato,1);guardar();pintar()}return}
+ if(x=t('[data-plato]')){const p=P[+x.dataset.plato];estado.edit=null;ir('nuevo');$('f_plato').value=p.nombre;$('f_hc').value=n(p.hc);$('f_grasa').checked=!!p.grasa;return}
  if(x=t('[data-zona]')){estado.edit=null;ir('nuevo');$('f_zona').value=x.dataset.zona;return}
  if(x=t('[data-id]')){estado.edit=R.find(r=>r.id===x.dataset.id);return ir('nuevo')}
  if(t('[data-borrar]')){if(!confirm('¿Borrar este registro?'))return;R=R.filter(r=>r!==estado.edit);estado.edit=null;guardar();return ir('diario')}
  if(t('[data-guardar]')){
-  const r={...estado.edit,id:estado.edit?.id||L.id(),t:new Date($('f_t').value).getTime(),momento:$('f_momento').value,zona:$('f_zona').value,dedo:$('f_dedo').value,nota:$('f_nota').value.trim()};
+  const r={...estado.edit,id:estado.edit?.id||L.id(),t:new Date($('f_t').value).getTime(),momento:$('f_momento').value,zona:$('f_zona').value,dedo:$('f_dedo').value,plato:$('f_plato')?.value??estado.edit?.plato??'',grasa:$('f_grasa').checked,nota:$('f_nota').value.trim()};
   if(!Number.isFinite(r.t))return alert('Pon la fecha y la hora.');
-  for(const k of ['glucosa','hc','rapida','lenta','peso']){const s=$('f_'+k).value.trim();r[k]=s?L.num(s):null;if(s&&!(r[k]>=0&&/^\d+([.,]\d+)?$/.test(s)))return alert('Revisa los números.')}
+  for(const k of ['glucosa','hc','rapida','lenta','peso','ejercicio']){const s=$('f_'+k).value.trim();r[k]=s?L.num(s):null;if(s&&!(r[k]>=0&&/^\d+([.,]\d+)?$/.test(s)))return alert('Revisa los números.')}
   if(r.glucosa&&(r.glucosa<20||r.glucosa>600))return alert('Revisa la glucosa: fuera de 20 a 600.');
-  if(!(r.glucosa||r.hc||r.rapida||r.lenta||r.peso||r.nota))return alert('El registro está vacío.');
+  if(!(r.glucosa||r.hc||r.rapida||r.lenta||r.peso||r.nota||r.ejercicio||r.plato))return alert('El registro está vacío.');
   const rep=['rapida','lenta'].find(k=>r[k]&&R.some(o=>o.id!==r.id&&o[k]&&Math.abs(o.t-r.t)<(k==='lenta'?12:1)*36e5));
   if(rep&&!confirm(`Ya hay ${rep==='lenta'?A.lenta:A.rapida} apuntada hace poco. ¿Guardar igualmente?`))return;
   R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar())ir('hoy');return}
  if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');if(!/^[!-~]{20,100}$/.test(k))return alert('Eso no parece la clave (tiene espacios o no tiene el largo esperado). Cópiala otra vez.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
- if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
+ if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A,platos:P}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
  if(t('[data-excel]'))bajar(`marea-${hoyISO()}.csv`,'\uFEFF'+L.aCSV(R),'text/csv');
 });
 document.addEventListener('change',async e=>{
  const el=e.target;
+ if(el.id==='f_plato'){const p=P.find(x=>x.nombre===el.value);if(p){$('f_hc').value=n(p.hc);$('f_grasa').checked=!!p.grasa}return}
+ if(el.dataset.gramos){const a=Comida.analisis;a.alimentos[+el.dataset.gramos].gramos=L.num(el.value)||0;$('totalRac').textContent=n(Comida.total(a.alimentos))+' raciones';return}
+ if(el.dataset.aj==='horaLenta'){A.horaLenta=el.value;guardar();return}
  if(el.dataset.aj){const k=el.dataset.aj,num=k==='bajo'||k==='alto',v=num?L.num(el.value):el.value.trim();if(v){const antes=A[k];A[k]=v;if(A.bajo>=A.alto){A[k]=antes;alert('El límite bajo debe ser menor que el alto.')}guardar()}return pintar()}
  const f=el.files?.[0];if(!f)return;
  if(el.id==='kfile'){const k=(await f.slice(0,500).text()).trim();if(!/^[!-~]{20,100}$/.test(k))return alert('Ese archivo no es el de la clave. Es clave-glucosa.txt.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
+ if(el.id==='foto')return Comida.foto(f,clave());
  const texto=await f.text(), gramos=$('unidad').value==='g';
  if(el.id==='csv'){const res=L.importar(texto,gramos);
   if(res.error){$('res').textContent=res.error+'. Columnas del archivo: '+res.cabecera.join(', ');return}
@@ -203,7 +231,7 @@ document.addEventListener('change',async e=>{
   R=m.lista;if(guardar()){pintar();$('res').textContent=`Importados ${m.nuevos} registros.`}}
  if(el.id==='json'){try{const d=JSON.parse(texto),ok=d.registros.filter(r=>r&&Number.isFinite(r.t));const m=L.fundir(R,ok);
   if(!confirm(`La copia añade ${m.nuevos} registros. ¿Seguir?`))return pintar();
-  R=m.lista;if(!R.length||!leer('marea.ajustes',null))A=Object.assign(A,d.ajustes);guardar();pintar()}catch{alert('Ese archivo no es una copia válida.')}}
+  R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(!R.length||!leer('marea.ajustes',null))A=Object.assign(A,d.ajustes);guardar();pintar()}catch{alert('Ese archivo no es una copia válida.')}}
 });
 pintar();
 leerSensor();setInterval(leerSensor,60000);document.addEventListener('visibilitychange',leerSensor);
