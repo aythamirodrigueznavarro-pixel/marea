@@ -123,10 +123,10 @@
     return { n: v.length, media: Math.round(media), enRango: Math.round(100 * v.filter(x => x >= bajo && x <= alto).length / v.length), min: Math.min(...v), max: Math.max(...v) };
   };
 
-  L.aCSV = lista => ['fecha;hora;momento;glucosa;raciones;rapida;lenta;zona;dedo;peso;nota', ...lista.map(r => {
+  L.aCSV = lista => ['fecha;hora;momento;glucosa;raciones;rapida;lenta;zona_rapida;zona_lenta;dedo;peso;nota', ...lista.map(r => {
     const d = new Date(r.t), p = n => String(n).padStart(2, '0');
     const esc = x => { let s = String(x ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, r.glucosa, r.hc, r.rapida, r.lenta, r.zona, r.dedo, r.peso, r.nota].map(esc).join(';');
+    return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, r.glucosa, r.hc, r.rapida, r.lenta, r.zona, r.zonaL, r.dedo, r.peso, r.nota].map(esc).join(';');
   })].join('\n');
 
   // Respuesta del servidor propio con la última lectura del Libre.
