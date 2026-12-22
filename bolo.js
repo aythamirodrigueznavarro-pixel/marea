@@ -78,6 +78,18 @@
     return { ok: true, dosis, exacta, bruto, comida, correccion, activa, ratio, sens, objetivo: cfg.objetivo, raciones: rac, glucosa, ajuste, tope, avisos };
   };
 
+  // Ajustes desde un archivo propio: solo se toman los campos conocidos; lo demás se ignora.
+  B.leerAjustes = texto => {
+    let d; try { d = JSON.parse(texto); } catch { return null; }
+    const c = d && d.calculadora; if (!c || typeof c !== 'object') return null;
+    const tramos = l => Array.isArray(l) && l.length ? l.map(x => ({ h: String(x?.h ?? ''), v: num(x?.v) })) : null;
+    const r = {}, ratios = tramos(c.ratios), sens = tramos(c.sens);
+    if (ratios) r.ratios = ratios;
+    if (sens) r.sens = sens;
+    for (const k of ['objetivo', 'dia', 'paso', 'max']) if (num(c[k]) !== null) r[k] = num(c[k]);
+    return Object.keys(r).length ? r : null;
+  };
+
   // ---------- Pantalla (solo en el navegador) ----------
   const n = x => String(Math.round(x * 100) / 100).replace('.', ',');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -110,7 +122,7 @@
     const tramos = (k, unidad) => c[k].map((t, i) => `<div class="b-tramo"><span class="mut">desde</span><input type="time" data-bt="${k}:${i}:h" value="${esc(t.h)}"><input inputmode="decimal" data-bt="${k}:${i}:v" value="${t.v == null ? '' : n(t.v)}" placeholder="${unidad}">${c[k].length > 1 ? `<button type="button" data-bq="${k}:${i}">✕</button>` : ''}</div>`).join('') + `<button type="button" class="chip" data-bmas="${k}">＋ Añadir otra hora</button>`;
     const uno = (k, t, ph) => `<label class="f">${t}<input inputmode="decimal" data-bs="${k}" value="${c[k] == null ? '' : n(c[k])}" placeholder="${ph}"></label>`;
     return `<h1>Ajustes de la calculadora</h1>
-    <div class="card"><div class="mut">Cópialos de Diabetes:M: <b>Configuración → Tratamiento</b> (ratio, sensibilidad, duración y precisión) y <b>Rangos de la glucemia</b> (objetivo). Se guardan solo en este móvil.</div></div>
+    <div class="card"><div class="mut">Cópialos de Diabetes:M: <b>Configuración → Tratamiento</b> (ratio, sensibilidad, duración y precisión) y <b>Rangos de la glucemia</b> (objetivo). Se guardan solo en este móvil.</div><label class="btn alt">Cargar mis ajustes desde un archivo<input type="file" id="bfile" hidden></label></div>
     <h2>Ratio</h2><div class="card"><div class="mut" style="margin-bottom:6px">Unidades de rápida por cada ración (10 g de hidratos).</div>${tramos('ratios', 'U por ración')}</div>
     <h2>Sensibilidad</h2><div class="card"><div class="mut" style="margin-bottom:6px">Cuántos mg/dL te baja la glucosa 1 unidad de rápida.</div>${tramos('sens', 'mg/dL por U')}</div>
     <h2>Lo demás</h2><div class="card">${uno('objetivo', 'Objetivo (mg/dL)', '—')}${uno('dia', 'Duración de la rápida (horas)', '—')}
@@ -151,6 +163,15 @@
     });
     document.addEventListener('change', ev => {
       const el = ev.target, c = () => B.cfg(x().A);
+      if (el.id === 'bfile') {
+        const file = el.files[0]; if (!file) return;
+        return file.text().then(t => {
+          const nuevos = B.leerAjustes(t);
+          if (!nuevos) return alert('Ese archivo no tiene ajustes de la calculadora.');
+          Object.assign(c(), nuevos); B.est.editar = true; x().guardar(); x().pintar();
+          alert('Ajustes cargados. Repásalos antes de usar la calculadora.');
+        });
+      }
       if (el.dataset.bt) { const [k, i, campo] = el.dataset.bt.split(':'); c()[k][+i][campo] = campo === 'h' ? el.value : num(el.value); x().guardar(); x().pintar(); }
       else if (el.dataset.bs) { c()[el.dataset.bs] = num(el.value); x().guardar(); x().pintar(); }
     });
