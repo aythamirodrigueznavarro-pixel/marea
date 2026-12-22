@@ -144,7 +144,7 @@ async function leerSensor(){
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
  try{const r=await fetch(SENSOR_URL,{headers:{'X-Plan-Key':clave()},cache:'no-store',signal:ac.signal});
   vivo=r.ok?L.lectura(await r.json(),Date.now()):{fallo:r.status===401||r.status===403?'la clave no es correcta':'el servidor no responde'}}
- catch{vivo={fallo:'sin conexión'}}
+ catch(e){vivo={fallo:/^[!-~]+$/.test(clave())?'sin conexión ('+e.name+')':'lo pegado no es la clave; desconecta y pégala otra vez'}}
  finally{clearTimeout(to);leyendo=false}
  if(!vivo.fallo&&!curvaS.some(p=>p[0]===vivo.t)){curvaS=curvaS.concat([[vivo.t,vivo.v]]).filter(p=>p[0]>Date.now()-30*864e5);try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}}
  if(estado.vista==='hoy')pintar();
@@ -178,7 +178,7 @@ document.addEventListener('click',async e=>{
   const rep=['rapida','lenta'].find(k=>r[k]&&R.some(o=>o.id!==r.id&&o[k]&&Math.abs(o.t-r.t)<(k==='lenta'?12:1)*36e5));
   if(rep&&!confirm(`Ya hay ${rep==='lenta'?A.lenta:A.rapida} apuntada hace poco. ¿Guardar igualmente?`))return;
   R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar())ir('hoy');return}
- if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
+ if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');if(!/^[!-~]{20,100}$/.test(k))return alert('Eso no parece la clave (tiene espacios o no tiene el largo esperado). Cópiala otra vez.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
  if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
  if(t('[data-excel]'))bajar(`marea-${hoyISO()}.csv`,'\uFEFF'+L.aCSV(R),'text/csv');
