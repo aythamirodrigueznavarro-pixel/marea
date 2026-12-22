@@ -129,6 +129,34 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .h-boton{background:var(--glass);color:var(--low);border:1px solid #ff5c7a66;box-shadow:none;margin:0 0 10px}.h-boton.urge{background:var(--low);color:#14060a}.h-boton::after{display:none}.h-reloj{font:800 56px system-ui;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}.h-112{text-decoration:none;border:1px solid var(--low)}
 .t-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.t-cal button{aspect-ratio:1;border:0;border-radius:12px;background:var(--glass);color:var(--txt);font:600 14px system-ui;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.t-cal small{font-size:10px;font-weight:700;color:inherit}
 .zbtn{display:block;width:100%;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:14px;color:var(--mut);font:500 14px system-ui;padding:11px 12px;margin:2px 0 8px}.zbtn b{color:var(--ok)}#zmapa{scroll-margin-top:60px}#zmapa>b{display:block;text-align:center;margin-bottom:8px}
+/* Diseño «marea» */
+h1,h1+*,.grande,.medio,.g,.tira b,.b-dosis,.gl,.h-reloj,.total,.anillo b,.kv b,.mar-n,.antdes,.racha{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+h1{font-size:32px;letter-spacing:-.8px;font-weight:700}
+.aurora{opacity:.36}
+.card{border-radius:28px;background:linear-gradient(165deg,#ffffff14,#ffffff05 60%);box-shadow:0 14px 34px #0000003d,inset 0 1px 0 #ffffff17}
+.mar{--c:#93a0c4;position:relative;height:308px;border-radius:36px;overflow:hidden;isolation:isolate;margin-bottom:10px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff10,#ffffff03);box-shadow:0 24px 60px #00000059,0 0 70px color-mix(in srgb,var(--c) 16%,transparent),inset 0 1px 0 #ffffff1f}
+.mar.ok{--c:#3df5b0}.mar.hi{--c:#ffbe55}.mar.low{--c:#ff5c7a}
+.agua{position:absolute;left:0;right:0;bottom:0;z-index:-1;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 36%,transparent),color-mix(in srgb,var(--c) 7%,transparent));transition:height 1.2s var(--e)}
+.entra .agua{animation:marea 1.5s var(--e) both}@keyframes marea{from{height:0}}
+.ola{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:20px;fill:color-mix(in srgb,var(--c) 36%,transparent);animation:ola 7s linear infinite}
+.ola.o2{height:30px;opacity:.45;animation-duration:12s;animation-direction:reverse}@keyframes ola{to{transform:translateX(-50%)}}
+.lim{position:absolute;left:0;right:0;z-index:-1;border-top:1px dashed #ffffff30}.lim em{position:absolute;right:14px;bottom:3px;font:500 10px system-ui;color:#ffffff80;font-style:normal}
+.mar-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 2px 18px #060914}
+.mar-e{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#d5dcf5;font-weight:600;margin-bottom:2px}
+.mar-n{font-size:108px;line-height:1;letter-spacing:-5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}.mar-n.ok,.mar-n.hi,.mar-n.low{color:#fff}
+.mar-n .fl{font-size:36px;letter-spacing:0;margin-left:6px;vertical-align:24px;color:var(--c)}
+.mar-c .mut{color:#d5dcf5}
+.mar-s{margin-top:12px;padding:6px 16px;border-radius:99px;font-size:13px;font-weight:650;color:var(--c);background:#060914a6;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);text-shadow:none}
+.vivo{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);margin-right:7px;vertical-align:1px;animation:pulso 2s ease-in-out infinite}
+.tira{gap:0;background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:8px 0}
+.tira div{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:6px 4px}.tira div:first-child{border-left:0}.tira b{font-size:22px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--a);box-shadow:0 0 8px var(--a)}.dot.lenta{background:var(--b);box-shadow:0 0 8px var(--b)}
+.acc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ac{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 2px 11px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--ic) 16%,transparent),#ffffff06 75%);color:var(--txt);font:500 11.5px system-ui;transition:transform .15s}
+.ac:active{transform:scale(.94)}.ac svg{width:26px;height:26px;fill:none;stroke:var(--ic);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--ic) 55%,transparent))}
+.h-boton{border-radius:99px;padding:12px;font-size:15px}
+nav{border-radius:34px;background:#0d1328d9}nav button.on{color:#fff}nav button.on svg{stroke:var(--ok);filter:drop-shadow(0 0 6px #3df5b088)}
+.item{padding:12px 0}.g{border-radius:16px;font-size:18px}
 </style>
 </head>
 <body>
@@ -245,18 +273,19 @@ hoy(){
   ${marcas}<g id="cursor" opacity="0"><path d="M0 4V128" stroke="#ffffff55"/><circle id="cursorP" r="5" fill="#fff"/></g></svg></div>`}
  const ini=new Date().setHours(0,0,0,0),hoyR=p.filter(r=>r.t>=ini),suma=k=>Math.round(hoyR.reduce((a,r)=>a+(r[k]||0),0)*10)/10;
  const tira=`<div class="tira"><div><b>${hoyR.filter(r=>r.glucosa).length}</b><span>mediciones</span></div><div><b>${n(suma('hc'))}</b><span>raciones</span></div><div><b>${n(suma('rapida'))}</b><span>U rápida</span></div><div><b class="${hoyR.some(r=>r.lenta)?'ok':''}">${hoyR.some(r=>r.lenta)?'✓':'—'}</b><span>lenta hoy</span></div></div>`;
- const dosis=(k,nom)=>{const r=p.find(x=>x[k]);return `<div class="card"><div class="mut">💉 ${esc(nom)}</div><b class="medio">${r?hace(r.t):'sin datos'}</b><div class="mut">${r?n(r[k])+' U · '+hora(r.t):''}</div></div>`};
+ const dosis=(k,nom)=>{const r=p.find(x=>x[k]);return `<div class="card"><div class="mut"><i class="dot ${k}"></i>${esc(nom)}</div><b class="medio">${r?hace(r.t):'sin datos'}</b><div class="mut">${r?n(r[k])+' U · '+hora(r.t):''}</div></div>`};
  const e=L.estadistica(p,7,ahora,A.bajo,A.alto),pc=x=>Math.round(100*x/e.n);
  const tir=e.n?`<div class="card" data-go="graficos"><div class="fila"><div><b class="grande ok">${pc(e.rangos[2])}%</b> <span class="mut">en rango · 7 días</span></div><div class="mut der">media ${Math.round(e.media)}<br>${e.n} mediciones</div></div><div class="barra">${e.rangos.map((x,i)=>x?`<i style="flex:${x};background:${['#e0325c','#ff5c7a','#3df5b0','#ffbe55','#e08a1e'][i]}"></i>`:'').join('')}</div><div class="mut">Bajas ${pc(e.rangos[0]+e.rangos[1])}% · altas ${pc(e.rangos[3]+e.rangos[4])}% · sobre lo que apuntas</div></div>`:'';
  const dias=new Set(p.map(r=>new Date(r.t).toDateString()));let racha=0;for(let d=new Date();dias.has(d.toDateString());d.setDate(d.getDate()-1))racha++;
- const h=new Date().getHours(),arco=u?Math.max(4,Math.min(207,207*(u.glucosa-40)/260)):0;
+ const h=new Date().getHours(),nivel=g=>(12+Math.max(0,Math.min(1,(g-40)/260))*62).toFixed(1);
  return `<button class="btn h-boton ${c==='low'?'urge':''}" data-go="hipo">Tengo una hipo</button><header class="top"><div><div class="mut">${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${h<6?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}</h1></div>${racha>1?`<div class="racha">🔥 ${racha} días seguidos</div>`:''}</header>
  ${avisos.join('')}
- <div class="orb ${c}"><svg viewBox="0 0 100 100"><defs><linearGradient id="og"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="#6d7bff"/></linearGradient></defs><circle class="pista" cx="50" cy="50" r="44"/><circle class="arco" cx="50" cy="50" r="44" stroke="url(#og)" stroke-dasharray="${arco} 277"/></svg>
- <div class="c"><div class="mut">${v?'sensor en vivo':'último registro'}</div><b class="${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div></div></div>
+ <section class="mar ${c}"><div class="agua" style="height:${u?nivel(u.glucosa):0}%"><svg class="ola o2" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20Q150 0 300 20T600 20T900 20T1200 20V40H0Z"/></svg><svg class="ola" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20Q150 0 300 20T600 20T900 20T1200 20V40H0Z"/></svg></div>
+ <i class="lim" style="bottom:${nivel(A.alto)}%"><em>${A.alto}</em></i><i class="lim" style="bottom:${nivel(A.bajo)}%"><em>${A.bajo}</em></i>
+ <div class="mar-c"><div class="mar-e">${v?'<i class="vivo"></i>Sensor en vivo':'Último registro'}</div><b class="mar-n ${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div><div class="mar-s">${{ok:'En rango',hi:'Alta',low:'Baja'}[c]||'Sin datos'}</div></div></section>
  ${clave()?'':'<div class="chips" style="justify-content:center;margin-bottom:10px"><button class="chip" data-go="mas">Conectar el sensor</button></div>'}
  ${tira}${curva}<div class="two">${dosis('rapida',A.rapida)}${dosis('lenta',A.lenta)}</div>${tir}
- <div class="chips fila1"><button class="chip" data-go="comida">🍽 Comida y foto</button><button class="chip" data-go="extras">🎾 Ejercicio y patrones</button><button class="chip" data-go="zonas">📍 Zonas</button><button class="chip" data-go="turnos">🗓 Turnos</button><button class="chip" data-go="conducir">🚗 Conducir</button><button class="chip" data-go="caducidades">⏳ Caducidades</button><button class="chip" data-go="enfermo">🤒 Estoy enfermo</button></div>`;
+ <h2>Accesos</h2><div class="acc"><button class="ac" data-go="comida" style="--ic:#ffbe55"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>Comida</button><button class="ac" data-go="extras" style="--ic:#3df5b0"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Ejercicio</button><button class="ac" data-go="zonas" style="--ic:#6d7bff"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Zonas</button><button class="ac" data-go="turnos" style="--ic:#22d3ee"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Turnos</button><button class="ac" data-go="conducir" style="--ic:#9fb0ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M3.5 10.5l6.1 1M20.5 10.5l-6.1 1"/></svg>Conducir</button><button class="ac" data-go="caducidades" style="--ic:#ffbe55"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3l4 6 4-6V3M8 21v-3l4-6 4 6v3"/></svg>Caducidades</button><button class="ac" data-go="enfermo" style="--ic:#ff5c7a"><svg viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/></svg>Enfermo</button><button class="ac" data-go="hoja" style="--ic:#3df5b0"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>Consulta</button></div>`;
 },
 diario(){
  const f=estado.filtro,q=estado.q.toLowerCase(),lista=R.filter(r=>(f==='Hipos'?r.glucosa&&r.glucosa<A.bajo:f==='Altas'?r.glucosa>A.alto:f==='Comidas'?r.hc:true)&&(!q||[r.nota,r.momento,r.plato,r.zona,r.zonaL].some(x=>x&&x.toLowerCase().includes(q))));
