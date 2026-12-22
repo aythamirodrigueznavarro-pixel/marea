@@ -125,6 +125,7 @@ details.gr>summary span{color:var(--mut);font-weight:400;font-size:13px;text-ali
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 108px);transform:translate(-50%,30px);background:#10162cee;border:1px solid #3df5b066;color:var(--ok);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:.35s var(--e);z-index:9}#toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#060914;z-index:40;pointer-events:none}
+[hidden]{display:none!important}summary.f{display:flex;justify-content:space-between;gap:10px}.caras svg.zoom{width:100%}
 </style>
 </head>
 <body>
@@ -184,9 +185,18 @@ function mapa(sel){
  const ult={};for(const r of pasados())if(r.zona&&!(r.zona in ult))ult[r.zona]=r.t;
  const pt=(q,u,v)=>{const a=[q[0][0]+(q[1][0]-q[0][0])*u,q[0][1]+(q[1][1]-q[0][1])*u],b=[q[3][0]+(q[2][0]-q[3][0])*u,q[3][1]+(q[2][1]-q[3][1])*u];return (a[0]+(b[0]-a[0])*v).toFixed(1)+','+(a[1]+(b[1]-a[1])*v).toFixed(1)};
  const cara=k=>`<svg class="${k}" viewBox="${k==='del'?'44 130 212 270':'30 70 240 330'}"><g fill="#1c2540" stroke="#46588a" stroke-width="1.5" stroke-linejoin="round"><path d="${BRAZO}"/><path d="${BRAZO}" transform="translate(300 0) scale(-1 1)"/><path d="${CUERPO}"/></g>${k==='del'?'<path d="M118 150Q134 160 146 152M154 152Q166 160 182 150" fill="none" stroke="#46588a"/>':'<path d="M150 74V228M150 240V292M110 292Q128 302 146 292M154 292Q172 302 190 292" fill="none" stroke="#46588a"/>'}
- ${REG[k].map(([nom,q,fs,cs,c0])=>{let h='';for(let f=0;f<fs;f++)for(let c=0;c<cs;c++){const z=`${nom} ${'ABCDEF'[f]}${c+c0+1}`,t=ult[z],d=t?(Date.now()-t)/864e5:null;
-  h+=`<polygon class="celda${z===sel?' sel':''}" data-celda="${z}" points="${pt(q,c/cs,f/fs)} ${pt(q,(c+1)/cs,f/fs)} ${pt(q,(c+1)/cs,(f+1)/fs)} ${pt(q,c/cs,(f+1)/fs)}" fill="${d===null?'#ffffff0d':d<1?'#ff5c7a':d<3?'#ffbe55':d<7?'#f2e25ecc':'#3df5b080'}"/>`}return h}).join('')}${k==='del'?'<ellipse cx="150" cy="231" rx="4" ry="2.5" fill="#1c2540" stroke="#9fb0e0" stroke-width=".8" pointer-events="none"/>':''}</svg>`;
- return `<div class="chips" style="justify-content:center;margin-bottom:8px"><button type="button" class="chip ${estado.cara==='del'?'on':''}" data-cara="del">Delante</button><button type="button" class="chip ${estado.cara==='det'?'on':''}" data-cara="det">Detrás</button></div><div class="caras" data-c="${estado.cara}">${cara('del')}${cara('det')}</div>`;
+ ${REG[k].map(([nom,q,fs,cs,c0])=>{let h='<g class="reg">';for(let f=0;f<fs;f++)for(let c=0;c<cs;c++){const z=`${nom} ${'ABCDEF'[f]}${c+c0+1}`,t=ult[z],d=t?(Date.now()-t)/864e5:null;
+  h+=`<polygon class="celda${z===sel?' sel':''}" data-celda="${z}" points="${pt(q,c/cs,f/fs)} ${pt(q,(c+1)/cs,f/fs)} ${pt(q,(c+1)/cs,(f+1)/fs)} ${pt(q,c/cs,(f+1)/fs)}" fill="${d===null?'#ffffff0d':d<1?'#ff5c7a':d<3?'#ffbe55':d<7?'#f2e25ecc':'#3df5b080'}"/>`}return h+'</g>'}).join('')}${k==='del'?'<ellipse cx="150" cy="231" rx="4" ry="2.5" fill="#1c2540" stroke="#9fb0e0" stroke-width=".8" pointer-events="none"/>':''}</svg>`;
+ return `<div class="chips" style="justify-content:center;margin-bottom:8px"><button type="button" class="chip ${estado.cara==='del'?'on':''}" data-cara="del">Delante</button><button type="button" class="chip ${estado.cara==='det'?'on':''}" data-cara="det">Detrás</button></div><div class="caras" data-c="${estado.cara}">${cara('del')}${cara('det')}</div><div class="mut pista" style="text-align:center;margin-top:6px">Toca una parte del cuerpo para ampliarla.</div><button type="button" class="btn alt" data-entero hidden>Ver el cuerpo entero</button>`;
+}
+function ampliar(celda){
+ const svg=celda.ownerSVGElement,b=celda.parentNode.getBBox(),m=5,caja=svg.closest('.caras').parentNode;
+ svg.dataset.vb=svg.getAttribute('viewBox');svg.setAttribute('viewBox',`${b.x-m} ${b.y-m} ${b.width+2*m} ${b.height+2*m}`);
+ svg.classList.add('zoom');caja.querySelector('[data-entero]').hidden=false;caja.querySelector('.pista').textContent='Ahora toca la casilla exacta.';
+}
+function entero(){
+ document.querySelectorAll('.caras svg.zoom').forEach(s=>{s.setAttribute('viewBox',s.dataset.vb);s.classList.remove('zoom')});
+ document.querySelectorAll('[data-entero]').forEach(b=>b.hidden=true);document.querySelectorAll('.pista').forEach(p=>p.textContent='Toca una parte del cuerpo para ampliarla.');
 }
 function ponZona(z){$('f_zona').value=z;$('zonaTxt').textContent=z||'elegir';document.querySelectorAll('.celda').forEach(c=>c.classList.toggle('sel',c.dataset.celda===z))}
 
@@ -307,11 +317,30 @@ async function leerSensor(){
 }
 const textoSensor=()=>!clave()?'Sin conectar.':!vivo?'Leyendo el Libre…':vivo.fallo?'No se puede leer: '+vivo.fallo+'.':`Conectado: ${vivo.v} mg/dL, ${vivo.min<1?'ahora':'hace '+vivo.min+' min'}.`;
 
-const estado={vista:'hoy',abre:{sensor:!localStorage.getItem('marea.clave')},filtro:'Todo',q:'',cara:'del',zonaIni:'',dias:14,max:150,edit:null};
+const estado={vista:'hoy',abre:{sensor:!localStorage.getItem('marea.clave')},filtro:'Todo',q:'',cara:'del',zonaIni:'',dias:14,max:150,edit:null,ini:null,borrador:null};
 function momentoAhora(){const h=new Date().getHours();return h<7?'Noche':h<11?'Desayuno':h<16?'Comida':h<19?'Tentempié':h<23?'Cena':'Noche'}
-function pintar(){V.innerHTML=vistas[estado.vista]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===estado.vista))}
+function pintar(){V.classList.remove('entra');V.innerHTML=vistas[estado.vista]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===estado.vista))}
 function contar(el,a,b){const t0=performance.now();(function f(t){const k=Math.min(1,Math.max(0,(t-t0)/700));el.textContent=Math.round(a+(b-a)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)}
-function ir(v){estado.vista=v;V.classList.remove('entra');void V.offsetWidth;V.classList.add('entra');pintar();scrollTo(0,0);const m=$('num');if(m&&m.dataset.v)contar(m,m.dataset.v*.7,+m.dataset.v)}
+// Lo que se deja a medias en un registro nuevo se conserva 30 minutos.
+const camposForm=()=>Object.fromEntries([...V.querySelectorAll('[id^=f_]')].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
+function apartar(){
+ if(estado.vista!=='nuevo'||!estado.ini)return;
+ const cambios=Object.fromEntries(Object.entries(camposForm()).filter(([k,v])=>v!==estado.ini[k]));
+ estado.borrador=Object.keys(cambios).length?{cambios,t:estado.borrador?.t||Date.now()}:null;estado.ini=null;
+}
+function recuperar(){
+ estado.ini=null;
+ if(estado.vista!=='nuevo'||estado.edit)return;
+ estado.ini=camposForm();
+ const b=estado.borrador;if(!b)return;
+ if(Date.now()-b.t>30*6e4){estado.borrador=null;return}
+ for(const [k,v] of Object.entries(b.cambios)){const e=$(k);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v}
+ if('f_glucosa' in b.cambios)$('f_glucosa').className='gl '+cls(L.num(b.cambios.f_glucosa));
+ if('f_momento' in b.cambios)document.querySelectorAll('[data-momento]').forEach(c=>c.classList.toggle('on',c.dataset.momento===b.cambios.f_momento));
+ if('f_zona' in b.cambios)ponZona(b.cambios.f_zona);
+ V.querySelector('h1').insertAdjacentHTML('afterend','<div class="card aviso" data-vaciar>Recuperado lo que dejaste a medias. Revísalo, o toca aquí para vaciarlo.</div>');
+}
+function ir(v){apartar();estado.vista=v;pintar();void V.offsetWidth;V.classList.add('entra');recuperar();scrollTo(0,0);const m=$('num');if(m&&m.dataset.v)contar(m,m.dataset.v*.7,+m.dataset.v)}
 function scrub(e){const s=e.target.closest?.('[data-curva]');if(!s||!curvaPts.length)return;const b=s.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*340,q=curvaPts.reduce((a,c)=>Math.abs(c.x-x)<Math.abs(a.x-x)?c:a);
  $('cursor').setAttribute('opacity',1);$('cursor').setAttribute('transform',`translate(${q.x} 0)`);$('cursorP').setAttribute('cy',q.y);
  $('scrub').innerHTML=`<b class="${cls(q.g)}">${Math.round(q.g)}</b> mg/dL · ${new Date(q.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hora(q.t)}`}
@@ -328,6 +357,7 @@ document.addEventListener('click',async e=>{
  const t=s=>e.target.closest(s);let x;
  if(x=t('[data-paso]')){e.preventDefault();const [k,d]=x.dataset.paso.split(':'),i=$('f_'+k),val=Math.max(0,Math.round(((L.num(i.value)||0)+ +d)*10)/10);i.value=val?n(val):'';return}
  if(x=t('[data-momento]')){$('f_momento').value=x.dataset.momento;document.querySelectorAll('[data-momento]').forEach(b=>b.classList.toggle('on',b===x));return}
+ if(t('[data-vaciar]')){estado.borrador=null;estado.ini=null;return ir('nuevo')}
  if(x=t('[data-go]')){estado.edit=null;return ir(x.dataset.go)}
  if(x=t('[data-filtro]')){estado.filtro=x.dataset.filtro;estado.max=150;return pintar()}
  if(x=t('[data-dias]')){estado.dias=+x.dataset.dias;return pintar()}
@@ -342,10 +372,12 @@ document.addEventListener('click',async e=>{
  if(t('[data-nuevoplato]')){const nom=$('p_nombre').value.trim(),h=L.num($('p_hc').value);if(!nom||!(h>=0))return alert('Pon el nombre y las raciones.');P=P.filter(p=>p.nombre!==nom).concat({nombre:nom,hc:h,grasa:$('p_grasa').checked});guardar();return pintar()}
  if(x=t('[data-quitaplato]')){if(confirm('¿Quitar este plato?')){P.splice(+x.dataset.quitaplato,1);guardar();pintar()}return}
  if(x=t('[data-plato]')){const p=P[+x.dataset.plato];estado.edit=null;ir('nuevo');$('f_plato').value=p.nombre;$('f_hc').value=n(p.hc);$('f_grasa').checked=!!p.grasa;return}
- if(x=t('[data-cara]')){estado.cara=x.dataset.cara;document.querySelectorAll('.caras').forEach(c=>c.dataset.c=estado.cara);document.querySelectorAll('[data-cara]').forEach(b=>b.classList.toggle('on',b.dataset.cara===estado.cara));return}
- if(x=t('[data-celda]')){if(estado.vista==='nuevo')return ponZona(x.dataset.celda);estado.edit=null;estado.zonaIni=x.dataset.celda;return ir('nuevo')}
+ if(t('[data-entero]'))return entero();
+ if(x=t('[data-cara]')){entero();estado.cara=x.dataset.cara;document.querySelectorAll('.caras').forEach(c=>c.dataset.c=estado.cara);document.querySelectorAll('[data-cara]').forEach(b=>b.classList.toggle('on',b.dataset.cara===estado.cara));return}
+ if(x=t('[data-celda]')){if(x.dataset.celda&&!x.ownerSVGElement.classList.contains('zoom'))return ampliar(x);
+  if(estado.vista==='nuevo')return ponZona(x.dataset.celda);estado.edit=null;estado.zonaIni=x.dataset.celda;return ir('nuevo')}
  if(x=t('[data-id]')){estado.edit=R.find(r=>r.id===x.dataset.id);return ir('nuevo')}
- if(t('[data-borrar]')){if(!confirm('¿Borrar este registro?'))return;R=R.filter(r=>r!==estado.edit);estado.edit=null;guardar();return ir('diario')}
+ if(t('[data-borrar]')){if(!confirm('¿Borrar este registro?'))return;R=R.filter(r=>r!==estado.edit);estado.edit=null;estado.ini=null;guardar();return ir('diario')}
  if(t('[data-guardar]')){
   const r={...estado.edit,id:estado.edit?.id||L.id(),t:new Date($('f_t').value).getTime(),momento:$('f_momento').value,zona:$('f_zona').value,dedo:$('f_dedo').value,plato:$('f_plato')?.value??estado.edit?.plato??'',grasa:$('f_grasa').checked,nota:$('f_nota').value.trim()};
   if(!Number.isFinite(r.t))return alert('Pon la fecha y la hora.');
@@ -354,7 +386,7 @@ document.addEventListener('click',async e=>{
   if(!(r.glucosa||r.hc||r.rapida||r.lenta||r.peso||r.nota||r.ejercicio||r.plato))return alert('El registro está vacío.');
   const rep=['rapida','lenta'].find(k=>r[k]&&R.some(o=>o.id!==r.id&&o[k]&&Math.abs(o.t-r.t)<(k==='lenta'?12:1)*36e5));
   if(rep&&!confirm(`Ya hay ${rep==='lenta'?A.lenta:A.rapida} apuntada hace poco. ¿Guardar igualmente?`))return;
-  R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar()){ir('hoy');toast('Guardado ✓')}else estado.edit=r;return}
+  R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);estado.edit=null;if(guardar()){estado.ini=estado.borrador=null;ir('hoy');toast('Guardado ✓')}else estado.edit=r;return}
  if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');if(!/^[!-~]{20,100}$/.test(k))return alert('Eso no parece la clave (tiene espacios o no tiene el largo esperado). Cópiala otra vez.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
  if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A,platos:P}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
