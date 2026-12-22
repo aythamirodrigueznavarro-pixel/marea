@@ -50,7 +50,7 @@ nav .plus{width:64px;height:64px;border-radius:50%;background:linear-gradient(13
  <button class="plus" data-go="nuevo" aria-label="Nuevo registro">＋</button>
  <button data-go="zonas"><i>📍</i>Zonas</button><button data-go="mas"><i>⋯</i>Más</button>
 </nav>
-<script src="logica.js"></script>
+<script src="logica.js?v=87c542e5"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -144,7 +144,7 @@ async function leerSensor(){
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
  try{const r=await fetch(SENSOR_URL,{headers:{'X-Plan-Key':clave()},cache:'no-store',signal:ac.signal});
   vivo=r.ok?L.lectura(await r.json(),Date.now()):{fallo:r.status===401||r.status===403?'la clave no es correcta':'el servidor no responde'}}
- catch(e){vivo={fallo:/^[!-~]+$/.test(clave())?'sin conexión ('+e.name+')':'lo pegado no es la clave; desconecta y pégala otra vez'}}
+ catch(e){vivo={fallo:/^[!-~]+$/.test(clave())?(typeof L.lectura!=='function'?'la app está a medio actualizar; ciérrala y ábrela otra vez':'sin conexión ('+e.name+')'):'lo pegado no es la clave; desconecta y pégala otra vez'}}
  finally{clearTimeout(to);leyendo=false}
  if(!vivo.fallo&&!curvaS.some(p=>p[0]===vivo.t)){curvaS=curvaS.concat([[vivo.t,vivo.v]]).filter(p=>p[0]>Date.now()-30*864e5);try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}}
  if(estado.vista==='hoy')pintar();
