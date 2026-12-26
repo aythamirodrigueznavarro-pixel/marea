@@ -166,6 +166,9 @@ h1::after{content:"";display:block;width:46px;height:7px;margin-top:5px;backgrou
 .camara{--c:#ffbe55}.camara svg{width:34px;height:34px}
 .b-res:not(.b-hipo){border-color:#3df5b040;box-shadow:0 20px 50px #00000066,0 0 70px #3df5b017,inset 0 1px 0 #ffffff17}
 .chip.on,.seg button.on{background:linear-gradient(120deg,#6d7bff,#4f8dff)}
+/* La barra no se mueve: el punto de la pestaña activa no ocupa sitio y la página siempre llena la pantalla */
+html{min-height:100%}body{min-height:100vh;min-height:100dvh}
+nav button{position:relative}nav button.on::after{position:absolute;left:50%;bottom:-7px;margin:0 0 0 -2px}
 </style>
 </head>
 <body>
