@@ -31,7 +31,8 @@
     lenta: ['basal', 'lenta', 'long insulin'],
     nota: ['notes', 'note', 'comment', 'comentarios', 'nota'],
     momento: ['category', 'categoria', 'momento'],
-    peso: ['weight', 'peso']
+    peso: ['weight', 'peso'],
+    zona: ['zona_rapida'], zonaL: ['zona_lenta'], dedo: ['dedo'], ejercicio: ['ejercicio'], plato: ['plato'], grasa: ['comida_grasa']
   };
   const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -90,7 +91,11 @@
       let hc = pos('hc'); if (hc && hcEnGramos) hc = Math.round(hc) / 10;
       const rap = (pos('rapida') || 0) + (pos('correccion') || 0);
       const reg = { t, momento: get('momento') && !/^\d+$/.test(get('momento')) ? get('momento') : '', glucosa: pos('glucosa'), hc, rapida: rap || null, lenta: pos('lenta'), peso: pos('peso'), nota: get('nota') };
-      if (reg.glucosa || reg.hc || reg.rapida || reg.lenta || reg.peso || reg.nota) registros.push(reg); else saltadas++;
+      // Columnas propias de Marea: solo se añaden si traen algo.
+      for (const k of ['zona', 'zonaL', 'dedo', 'plato']) if (get(k)) reg[k] = get(k).replace(/^'(?=[=+\-@])/, '');
+      if (pos('ejercicio')) reg.ejercicio = pos('ejercicio');
+      if (get('grasa') === 'si') reg.grasa = true;
+      if (reg.glucosa || reg.hc || reg.rapida || reg.lenta || reg.peso || reg.nota || reg.ejercicio) registros.push(reg); else saltadas++;
     }
     return { registros, saltadas, columnas: Object.keys(idx) };
   };
@@ -128,6 +133,23 @@
     }
     return { lista: out.sort((a, b) => b.t - a.t), nuevos: n };
   };
+  // Posibles repetidos: a menos de 10 min, sin cifras contradictorias y uno no aporta nada que el otro no tenga. Nunca borra solo.
+  const CIFRAS = ['glucosa', 'hc', 'rapida', 'lenta'], EXTRAS = ['peso', 'ejercicio', 'nota', 'zona', 'zonaL', 'dedo', 'plato', 'grasa'];
+  L.repetidos = lista => {
+    const l = lista.slice().sort((a, b) => b.t - a.t), out = [], fuera = new Set();
+    const lleno = v => v !== null && v !== undefined && v !== '' && v !== false;
+    const dentroDe = (a, b) => CIFRAS.concat(EXTRAS).every(k => !lleno(a[k]) || a[k] === b[k]);
+    for (let i = 0; i < l.length; i++) {
+      for (let j = i + 1; j < l.length && l[i].t - l[j].t <= 10 * 6e4; j++) {
+        const a = l[i], b = l[j];
+        if (fuera.has(a.id) || fuera.has(b.id) || !CIFRAS.some(k => lleno(a[k]) && a[k] === b[k])) continue;
+        const sobra = dentroDe(a, b) ? a : dentroDe(b, a) ? b : null;
+        if (!sobra) continue;
+        fuera.add(sobra.id); out.push({ sobra, queda: sobra === a ? b : a });
+      }
+    }
+    return out;
+  };
   L.id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   L.resumen = (lista, dias, ahora, bajo, alto) => {
@@ -137,11 +159,11 @@
     return { n: v.length, media: Math.round(media), enRango: Math.round(100 * v.filter(x => x >= bajo && x <= alto).length / v.length), min: Math.min(...v), max: Math.max(...v) };
   };
 
-  L.aCSV = lista => ['fecha;hora;momento;glucosa;raciones;rapida;lenta;zona_rapida;zona_lenta;dedo;peso;nota', ...lista.map(r => {
+  L.aCSV = lista => ['fecha;hora;momento;glucosa;raciones;rapida;lenta;zona_rapida;zona_lenta;dedo;peso;nota;ejercicio;plato;comida_grasa', ...lista.map(r => {
     const d = new Date(r.t), p = n => String(n).padStart(2, '0');
     const dec = x => typeof x === 'number' ? String(x).replace('.', ',') : x;
     const esc = x => { let s = String(x ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, ...[r.glucosa, r.hc, r.rapida, r.lenta].map(dec), r.zona, r.zonaL, r.dedo, dec(r.peso), r.nota].map(esc).join(';');
+    return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, ...[r.glucosa, r.hc, r.rapida, r.lenta].map(dec), r.zona, r.zonaL, r.dedo, dec(r.peso), r.nota, dec(r.ejercicio), r.plato, r.grasa ? 'si' : ''].map(esc).join(';');
   })].join('\n');
 
   // Respuesta del servidor propio con la última lectura del Libre.
