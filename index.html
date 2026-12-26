@@ -210,6 +210,7 @@ function guardar(){
  falloGuardar=!ok;
  try{ok?localStorage.removeItem('marea.fallo'):localStorage.setItem('marea.fallo','1')}catch{}
  if(!ok)alert('No se ha podido guardar: falta espacio. Haz una copia ahora y no uses la calculadora.');
+ if(ok)programarNube();
  return ok}
 navigator.storage?.persist?.();
 const MOMENTOS=['En ayunas','Antes del desayuno','Desayuno','Después del desayuno','Antes de la comida','Comida','Después de la comida','Antes de la cena','Cena','Después de la cena','Antes de acostarse','Noche','Antes del ejercicio','Después del ejercicio','Tentempié','Otro'];
@@ -274,7 +275,7 @@ hoy(){
  {const no=Vida.noche({registros:p,curva:curvaS,ahora,bajo:A.bajo});if(no)avisos.push(av('low',`Hoy hiciste ejercicio: esta noche hay más riesgo de bajada. Mídete antes de acostarte.${no.baja?` De ${no.con} noches así con medidas, en ${no.baja} hubo alguna baja.`:''}`))}
  if(p.find(r=>r.grasa&&ahora-r.t<6*36e5))avisos.push(av('','Comida grasa hace poco: la glucosa puede subir horas después. Revísala.'));
  if(estado.borrador&&ahora-estado.borrador.t<=30*6e4)avisos.push(`<div class="card aviso" data-go="nuevo"><b>Tienes un registro a medias sin guardar.</b> Toca aquí para terminarlo.</div>`);
- if(R.length&&ahora-A.copia>7*864e5)avisos.push(`<div class="card aviso" data-go="mas">Hace más de una semana que no guardas una copia. Toca aquí.</div>`);
+ if(R.length&&ahora-Math.max(A.copia,leer('marea.nube',{}).t||0)>7*864e5)avisos.push(`<div class="card aviso" data-go="mas">Hace más de una semana que no guardas una copia. Toca aquí.</div>`);
  const sens=curvaS.filter(x=>x[0]>ahora-3*36e5).map(x=>({t:x[0],g:x[1]})),esS=sens.length>2,pts=esS?sens:p.filter(r=>r.glucosa).slice(0,20).reverse().map(r=>({t:r.t,g:r.glucosa}));
  let curva='';curvaPts=[];
  if(pts.length>1){const max=Math.max(A.alto+30,...pts.map(q=>q.g)),min=Math.min(A.bajo-20,...pts.map(q=>q.g)),Y=g=>118-(g-min)*106/(max-min),t0=pts[0].t,t1=pts.at(-1).t;
@@ -371,7 +372,7 @@ mas(){
  return `<h1>Más</h1><div class="tiles">${tile('comida','<svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>','Comida y foto',P.length?P.length+' platos guardados':'Foto, platos y código','#ffbe55')}${tile('extras','<svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>','Ejercicio y patrones','Antes y después','#3df5b0')}${tile('zonas','<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>','Dónde te pinchas','Delante y detrás','#ff5c7a')}${tile('calc','<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>','Calculadora',A.bolo?.acepto?'Dosis orientativa':'Sin activar','#6d7bff')}</div>
  <h2>Tus datos</h2>
  ${gr('sensor','Sensor Libre',`<span id="estadoSensor">${esc(textoSensor())}</span>`,clave()?'<button class="btn alt" data-quitar>Desconectar</button>':'<input type="password" id="clave" placeholder="Pega aquí tu clave" autocomplete="off" autocapitalize="off" style="width:100%"><button class="btn" data-conectar>Conectar</button><label class="btn alt">Elegir el archivo de la clave<input type="file" id="kfile" hidden></label>')}
- ${gr('copias','Copias',`${R.length} registros · ${A.copia?'copia '+hace(A.copia):'sin copia'}`,`<button class="btn" data-copia>Guardar copia</button><button class="btn alt" data-repes>Buscar registros repetidos</button><div id="repes"></div><label class="btn alt">Recuperar una copia<input type="file" id="json" accept=".json,application/json" hidden></label><button class="btn alt" data-excel>Exportar para Excel (CSV)</button>`)}
+ ${gr('copias','Copias',`${R.length} registros · ${A.copia?'copia '+hace(A.copia):'sin copia'}`,`<button class="btn" data-copia>Guardar copia</button><button class="btn alt" data-repes>Buscar registros repetidos</button><div id="repes"></div><p id="nube">${estadoNube()}</p><label class="f">Copia automática en tu servidor<select data-aj="nube"><option value="si">sí</option><option value="no" ${A.nube==='no'?'selected':''}>no</option></select></label><button class="btn alt" data-nube-rec>Recuperar de tu servidor</button><label class="btn alt">Recuperar una copia<input type="file" id="json" accept=".json,application/json" hidden></label><button class="btn alt" data-excel>Exportar para Excel (CSV)</button>`)}
  ${gr('importar','Importar de Diabetes:M','archivo CSV',`<label class="f">Hidratos (otros archivos)<select id="unidad"><option value="r">raciones</option><option value="g">gramos</option></select></label><label class="btn">Importar archivo CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label><div id="res" class="mut"></div>`)}
  ${gr('ajustes','Ajustes',`rango ${A.bajo}–${A.alto}`,`<label class="f">Glucosa baja si es menor de<input inputmode="numeric" data-aj="bajo" value="${A.bajo}"></label>
  <label class="f">Alta si es mayor de<input inputmode="numeric" data-aj="alto" value="${A.alto}"></label>
@@ -456,6 +457,7 @@ document.addEventListener('click',async e=>{
  if(x=t('[data-momento]')){$('f_momento').value=x.dataset.momento;document.querySelectorAll('[data-momento]').forEach(b=>b.classList.toggle('on',b===x));return}
  if(t('[data-vaciar]')){estado.borrador=null;estado.ini=null;return ir('nuevo')}
  if(t('[data-repes]'))return verRepes();
+ if(t('[data-nube-rec]'))return recuperarNube();
  if(x=t('[data-borrar-rep]')){const r=R.find(o=>o.id===x.dataset.borrarRep);if(!r||!confirm(`¿Borrar el registro de ${cuando(r.t)} (${cifras(r)})?`))return;const antes=R;R=R.filter(o=>o!==r);if(!guardar()){R=antes;return}return verRepes()}
  if(x=t('[data-go]')){if(estado.vista==='nuevo'&&estado.edit&&estado.iniE&&JSON.stringify(camposForm())!==estado.iniE&&!confirm('Tienes cambios sin guardar en este registro. ¿Salir sin guardarlos?'))return;estado.edit=null;return ir(x.dataset.go)}
  if(x=t('[data-filtro]')){estado.filtro=x.dataset.filtro;estado.max=150;return pintar()}
@@ -492,7 +494,7 @@ document.addEventListener('click',async e=>{
   R=R.filter(o=>o.id!==r.id).concat(r).sort((a,b)=>b.t-a.t);const editaba=!!estado.edit;estado.edit=null;if(guardar()){estado.ini=null;if(editaba)volver();else{estado.borrador=null;ir('hoy')}toast('Guardado ✓')}else estado.edit=r;return}
  if(t('[data-conectar]')){const k=$('clave').value.trim();if(!k)return alert('Pega primero la clave.');if(!/^[!-~]{20,100}$/.test(k))return alert('Eso no parece la clave (tiene espacios o no tiene el largo esperado). Cópiala otra vez.');localStorage.setItem('marea.clave',k);vivo=null;pintar();return leerSensor()}
  if(t('[data-quitar]')){if(confirm('¿Desconectar el sensor de este móvil?')){localStorage.removeItem('marea.clave');vivo=null;pintar()}return}
- if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,JSON.stringify({registros:R,ajustes:A,platos:P,turnos:leerTurnos(),cosas:leer('marea.cosas',{}),preguntas:localStorage.getItem('marea.preguntas')||''}),'application/json')){A.copia=Date.now();guardar();pintar()}return}
+ if(t('[data-copia]')){if(await bajar(`marea-copia-${hoyISO()}.json`,contenidoCopia(),'application/json')){A.copia=Date.now();guardar();pintar()}return}
  if(t('[data-excel]'))bajar(`marea-${hoyISO()}.csv`,'\uFEFF'+L.aCSV(R),'text/csv');
 });
 document.addEventListener('change',async e=>{
@@ -511,9 +513,7 @@ document.addEventListener('change',async e=>{
   const m=L.fundir(R,res.registros);
   if(!confirm(`Se van a añadir: ${regs(m.nuevos)} (filas sin datos: ${res.saltadas}). ¿Seguir?`))return pintar();
   const antes=R;R=m.lista;if(guardar()){pintar();$('res').textContent=`Importados: ${regs(m.nuevos)}.`}else{R=antes;guardar();pintar()}}
- if(el.id==='json'){try{const d=JSON.parse(texto),ok=d.registros.filter(r=>r&&Number.isFinite(r.t));const m=L.fundir(R,ok);
-  if(!confirm(`La copia añade ${regs(m.nuevos)}. ¿Seguir?`))return pintar();
-  const antes=R;R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(d.ajustes&&typeof d.ajustes==='object'&&confirm('¿Recuperar también los ajustes de la copia (límites, nombres de insulina y calculadora)? Sustituyen a los de este móvil.'))A=Object.assign(A,d.ajustes);if(d.turnos)localStorage.setItem('marea.turnos',JSON.stringify({...d.turnos,...leerTurnos()}));if(d.cosas)localStorage.setItem('marea.cosas',JSON.stringify({...d.cosas,...leer('marea.cosas',{})}));if(d.preguntas&&!localStorage.getItem('marea.preguntas'))localStorage.setItem('marea.preguntas',String(d.preguntas));if(!guardar()){R=antes;guardar()}pintar()}catch{alert('No se ha podido recuperar: el archivo no es una copia válida o no cabe en el móvil.')}}
+ if(el.id==='json')return restaurar(texto);
 });
 ir('hoy');
 const ctxB=()=>({A,R,curva:curvaS,sensor:fresco(),fallo:falloGuardar,enfermo:!!leer('marea.enfermo',0),hipo:Hipo.vigente(episodio(),Date.now()),pendiente:!!estado.borrador&&L.num(estado.borrador.cambios.f_rapida)>0&&Date.now()-estado.borrador.t<=30*6e4,guardar,pintar,apuntar(g,r,u){
@@ -529,6 +529,36 @@ const cifras=r=>[r.glucosa&&n(r.glucosa)+' mg/dL',r.hc&&n(r.hc)+' rac',r.rapida&
 const cuando=t=>new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function verRepes(){const d=$('repes');if(!d)return;const l=L.repetidos(R);
  d.innerHTML=l.length?`<p>${l.length===1?'1 posible repetido':l.length+' posibles repetidos'}. Revisa antes de borrar: dos pinchazos de verdad también pueden ser iguales.</p>`+l.slice(0,30).map(x=>`<p><b>${cuando(x.sobra.t)}</b> ${esc(cifras(x.sobra))}<br>se parece a ${cuando(x.queda.t)} ${esc(cifras(x.queda))}</p><button class="btn alt" data-borrar-rep="${esc(x.sobra.id)}">Borrar el de ${cuando(x.sobra.t)}</button>`).join(''):'<p>No hay registros repetidos.</p>'}
+const contenidoCopia=()=>JSON.stringify({registros:R,ajustes:A,platos:P,turnos:leerTurnos(),cosas:leer('marea.cosas',{}),preguntas:localStorage.getItem('marea.preguntas')||''});
+// Copia automática en el servidor propio: comprimida y con la misma clave que el sensor.
+const COPIA_URL='https://n8n.arnpropiedades.com/webhook/marea-copia';
+const pedirCopia=async cuerpo=>{const r=await fetch(COPIA_URL,{method:'POST',headers:{'Content-Type':'application/json','x-plan-key':clave()},body:JSON.stringify(cuerpo)});if(!r.ok)throw new Error(r.status);return r.json()};
+const comprimir=async s=>{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)};
+const descomprimir=d=>new Response(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const huellaDe=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+'-'+s.length};
+const estadoNube=()=>{const e=leer('marea.nube',{});return !clave()?'Copia en tu servidor: falta conectar el sensor.':A.nube==='no'?'Copia en tu servidor: apagada.':e.fallo?'Copia en tu servidor: '+esc(e.fallo):e.t?'Copia en tu servidor: '+hace(e.t)+'.':'Copia en tu servidor: todavía ninguna.'};
+let subiendo=false;
+async function subirNube(){
+ if(subiendo||!clave()||!R.length||A.nube==='no'||falloGuardar||typeof CompressionStream==='undefined')return;
+ const texto=contenidoCopia(),h=huellaDe(texto),e=leer('marea.nube',{});if(e.h===h)return;
+ subiendo=true;
+ try{const j=await pedirCopia({accion:'guardar',datos:await comprimir(texto),n:R.length});
+  localStorage.setItem('marea.nube',JSON.stringify(j.ok?{h,t:Date.now()}:{t:e.t,fallo:j.fallo||'no se ha podido guardar'}))}
+ catch{try{localStorage.setItem('marea.nube',JSON.stringify({t:e.t,fallo:'sin conexión con el servidor; se reintentará.'}))}catch{}}
+ subiendo=false;const d=$('nube');if(d)d.innerHTML=estadoNube();
+}
+function programarNube(){clearTimeout(programarNube.t);programarNube.t=setTimeout(subirNube,5000)}
+async function recuperarNube(){
+ try{const j=await pedirCopia({accion:'leer'});if(!j.ok)return alert(j.fallo);
+  if(!confirm(`Copia del ${j.dia.split('-').reverse().join('/')} con ${regs(j.n)}. ¿Recuperarla?`))return;
+  restaurar(await descomprimir(j.datos))}
+ catch{alert('No se ha podido leer la copia del servidor.')}
+}
+function restaurar(texto){
+ try{const d=JSON.parse(texto),ok=d.registros.filter(r=>r&&Number.isFinite(r.t));const m=L.fundir(R,ok);
+  if(!confirm(`La copia añade ${regs(m.nuevos)}. ¿Seguir?`))return pintar();
+  const antes=R;R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(d.ajustes&&typeof d.ajustes==='object'&&confirm('¿Recuperar también los ajustes de la copia (límites, nombres de insulina y calculadora)? Sustituyen a los de este móvil.'))A=Object.assign(A,d.ajustes);if(d.turnos)localStorage.setItem('marea.turnos',JSON.stringify({...d.turnos,...leerTurnos()}));if(d.cosas)localStorage.setItem('marea.cosas',JSON.stringify({...d.cosas,...leer('marea.cosas',{})}));if(d.preguntas&&!localStorage.getItem('marea.preguntas'))localStorage.setItem('marea.preguntas',String(d.preguntas));if(!guardar()){R=antes;guardar()}pintar()}catch{alert('No se ha podido recuperar: el archivo no es una copia válida o no cabe en el móvil.')}
+}
 function verVeces(){const d=$('veces');if(d)d.innerHTML=Vida.vistaVeces(Vida.veces(R,curvaS,$('f_plato')?.value))}
 const guardaDato=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{alert('No se ha podido guardar: falta espacio.');return false}};
 document.addEventListener('change',e=>{
@@ -584,7 +614,9 @@ document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState!=='visible')return;
  if(estado.vista==='hoy')return pintar();
  if(estado.vista==='nuevo'&&!estado.edit&&Date.now()-estado.tForm>10*6e4){ir('nuevo');const g=$('f_glucosa');if(g&&estado.borrador&&'f_glucosa' in estado.borrador.cambios){delete estado.borrador.cambios.f_glucosa;g.value=fresco()?.v??'';g.className='gl '+cls(L.num(g.value))}}});
-leerSensor();setInterval(leerSensor,60000);document.addEventListener('visibilitychange',leerSensor);
+leerSensor();setInterval(leerSensor,60000);
+programarNube();setInterval(subirNube,5*6e4);window.addEventListener('online',programarNube);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')subirNube()});document.addEventListener('visibilitychange',leerSensor);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
 </body>
