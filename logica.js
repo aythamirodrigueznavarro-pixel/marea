@@ -104,7 +104,7 @@
     return ahora - s < 12 * 36e5 && !registros.some(r => r.lenta && r.t >= s - 6 * 36e5 && r.t <= ahora);
   };
 
-  L.clave = r => [r.t, r.glucosa || '', r.hc || '', r.rapida || '', r.lenta || ''].join('|');
+  L.clave = r => [Math.floor(r.t / 6e4), r.glucosa || '', r.hc || '', r.rapida || '', r.lenta || ''].join('|');
   // Las cifras llegadas como texto se convierten; si una no se entiende, el archivo no vale.
   L.normalizar = r => {
     const o = { ...r };
@@ -139,8 +139,9 @@
 
   L.aCSV = lista => ['fecha;hora;momento;glucosa;raciones;rapida;lenta;zona_rapida;zona_lenta;dedo;peso;nota', ...lista.map(r => {
     const d = new Date(r.t), p = n => String(n).padStart(2, '0');
+    const dec = x => typeof x === 'number' ? String(x).replace('.', ',') : x;
     const esc = x => { let s = String(x ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, r.glucosa, r.hc, r.rapida, r.lenta, r.zona, r.zonaL, r.dedo, r.peso, r.nota].map(esc).join(';');
+    return [`${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`, r.momento, ...[r.glucosa, r.hc, r.rapida, r.lenta].map(dec), r.zona, r.zonaL, r.dedo, dec(r.peso), r.nota].map(esc).join(';');
   })].join('\n');
 
   // Respuesta del servidor propio con la última lectura del Libre.

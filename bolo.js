@@ -27,6 +27,11 @@
     .filter(x => x && x.v > 0 && Number.isFinite(x.t) && ahora - x.t <= B.RECIENTE && x.t - ahora < 5 * 6e4)
     .sort((a, b) => b.t - a.t)[0] || null;
 
+  // La medida más baja de los últimos 30 minutos, venga del diario, del sensor o de la curva guardada.
+  B.minima = (registros, sensor, curva, ahora) => [sensor, ...(registros || []).map(r => ({ v: num(r.glucosa), t: r.t })), ...(curva || []).map(p => ({ v: num(p[1]), t: p[0] }))]
+    .filter(x => x && x.v > 0 && Number.isFinite(x.t) && ahora - x.t <= B.RECIENTE && x.t - ahora < 5 * 6e4)
+    .sort((a, b) => a.v - b.v)[0] || null;
+
   B.minutos = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || '')); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
 
   // Tramo vigente a una hora: el último que empieza antes o a esa hora; de madrugada, el último del día anterior.
@@ -54,7 +59,7 @@
     lista(c.ratios, B.LIM.ratio, 'el ratio'); lista(c.sens, B.LIM.sens, 'la sensibilidad');
     if (!dentro(c.objetivo, B.LIM.objetivo)) e.push('Falta el objetivo (entre 80 y 200 mg/dL).');
     if (!dentro(c.dia, B.LIM.dia)) e.push('Falta la duración de la insulina (entre 2 y 8 horas).');
-    if (c.paso !== 0.5 && c.paso !== 1) e.push('Falta la precisión de la dosis.');
+    if (c.paso !== 1) e.push('La precisión de la dosis debe ser 1 U (plumas de unidades enteras).');
     if (!dentro(c.max, B.LIM.max)) e.push('Falta tu dosis máxima de una vez (entre 1 y 30 U).');
     return [...new Set(e)];
   };
@@ -70,7 +75,7 @@
   // Al múltiplo más cercano; si queda justo en medio, hacia abajo.
   B.redondear = (x, paso) => Math.max(0, Math.ceil(limpio(x) / paso - 0.5 - 1e-9) * paso);
 
-  B.calcular = ({ glucosa = null, raciones = null, ajuste = 0, ahora, registros, cfg, bajo = 70, sensor = null }) => {
+  B.calcular = ({ glucosa = null, raciones = null, ajuste = 0, ahora, registros, cfg, bajo = 70, sensor = null, curva = null }) => {
     const err = B.validar(cfg); if (err.length) return { ok: false, motivo: err[0] };
     if (!Number.isFinite(ahora)) return { ok: false, motivo: 'Hora no válida.' };
     if (glucosa !== null && !dentro(glucosa, B.LIM.glucosa)) return { ok: false, motivo: 'La glucosa debe estar entre 20 y 600 mg/dL.' };
@@ -80,19 +85,19 @@
     if (glucosa === null && !rac) return { ok: false, motivo: 'Pon tu glucosa, las raciones o las dos cosas.' };
     const umbral = Math.max(70, +bajo || 70);
     if (glucosa !== null && glucosa < umbral) return { ok: false, hipo: true, motivo: `Glucosa baja (${Math.round(glucosa)} mg/dL). Trata primero la bajada con hidratos rápidos y no te pongas insulina ahora.` };
-    const dedo = B.conocida(registros, null, ahora);
-    const sabida = dedo && dedo.v < umbral ? dedo : B.conocida(registros, sensor, ahora);
-    if (sabida && sabida.v < umbral) return { ok: false, hipo: true, motivo: `Tu última glucosa medida es baja (${Math.round(sabida.v)} mg/dL). Vuelve a medirte y trata la bajada antes de ponerte insulina.` };
+    const sabida = B.minima(registros, sensor, curva, ahora);
+    if (sabida && sabida.v < umbral) return { ok: false, hipo: true, motivo: `Has marcado ${Math.round(sabida.v)} mg/dL hace ${Math.max(0, Math.round((ahora - sabida.t) / 6e4))} min. Tras una bajada la calculadora se bloquea 30 minutos: no te pongas insulina sin medirte otra vez y decide con tu pauta.` };
+    const ultima = glucosa === null ? B.conocida(registros, sensor, ahora) : null;
     const f = new Date(ahora), ratio = B.tramo(cfg.ratios, f), sens = B.tramo(cfg.sens, f);
     const comida = limpio(rac * ratio.v);
-    const correccion = glucosa === null ? 0 : limpio((glucosa - cfg.objetivo) / sens.v);
+    const correccion = glucosa !== null ? limpio((glucosa - cfg.objetivo) / sens.v) : ultima && ultima.v < cfg.objetivo ? limpio((ultima.v - cfg.objetivo) / sens.v) : 0;
     const activa = B.activa(registros, ahora, cfg.dia);
     const bruto = limpio(comida + correccion - activa);
     const exacta = bruto > 0 ? limpio(bruto * (1 + ajuste / 100)) : bruto;
     let dosis = B.redondear(exacta, cfg.paso);
     const avisos = []; let tope = false;
-    if (glucosa === null) avisos.push('Sin glucosa: solo se ha contado la comida, sin corrección.');
-    if (dosis > cfg.max) { avisos.push(`El cálculo da ${String(dosis).replace('.', ',')} U y supera tu máximo. Se deja en el máximo: revisa lo que has escrito.`); dosis = Math.floor(cfg.max / cfg.paso) * cfg.paso; tope = true; }
+    if (glucosa === null) avisos.push(correccion < 0 ? `Sin glucosa escrita: se ha restado por tu última medida (${Math.round(ultima.v)} mg/dL).` : 'Sin glucosa: solo se ha contado la comida, sin corrección.');
+    if (dosis > cfg.max) return { ok: false, motivo: `La cuenta da ${String(dosis).replace('.', ',')} U y supera tu máximo de ${String(cfg.max).replace('.', ',')} U. No se propone dosis: revisa lo que has escrito.` };
     if (exacta <= 0 && (correccion < 0 || activa > 0)) avisos.push('Con tu glucosa y la insulina que aún tienes activa, la cuenta no da insulina. Vigila una posible bajada.');
     if (glucosa !== null && glucosa >= 250) avisos.push('Glucosa muy alta: sigue la pauta de tu endocrino y mira cetonas si no baja.');
     return { ok: true, dosis, exacta, bruto, comida, correccion, activa, ratio, sens, objetivo: cfg.objetivo, raciones: rac, glucosa, ajuste, tope, avisos };
@@ -124,7 +129,7 @@
     if (x.hipo) return { ok: false, hipo: true, motivo: 'Tienes una bajada sin cerrar. No te pongas insulina: termina antes «Tengo una hipo».' };
     if (x.pendiente) return { ok: false, motivo: 'Tienes un registro a medias con insulina rápida. Guárdalo o vacíalo antes de calcular.' };
     if (x.fallo) return { ok: false, motivo: 'No se ha podido guardar en el móvil: puede faltar insulina por contar. No uses la calculadora hasta guardar bien (haz una copia).' };
-    return B.calcular({ glucosa: num(e.g), raciones: num(e.r), ajuste: e.aj, ahora: Date.now(), registros: x.R, cfg: B.cfg(x.A), bajo: x.A.bajo, sensor: x.sensor });
+    return B.calcular({ glucosa: num(e.g), raciones: num(e.r), ajuste: e.aj, ahora: Date.now(), registros: x.R, cfg: B.cfg(x.A), bajo: x.A.bajo, sensor: x.sensor, curva: x.curva });
   };
   const origen = (e, s) => e.sensor && s ? `Glucosa del sensor, hace ${Math.max(0, Math.round((Date.now() - s.t) / 6e4))} min ${s.flecha || ''} (puedes cambiarla)` : 'Glucosa ahora (mg/dL)';
 
@@ -166,7 +171,7 @@
     <h2>Ratio</h2><div class="card"><div class="mut" style="margin-bottom:6px">Unidades de rápida por cada ración (10 g de hidratos).</div>${tramos('ratios', 'U por ración')}</div>
     <h2>Sensibilidad</h2><div class="card"><div class="mut" style="margin-bottom:6px">Cuántos mg/dL te baja la glucosa 1 unidad de rápida.</div>${tramos('sens', 'mg/dL por U')}</div>
     <h2>Lo demás</h2><div class="card">${uno('objetivo', 'Objetivo (mg/dL)', '—')}${uno('dia', 'Duración de la rápida (horas)', '—')}
-    <label class="f">Precisión de la dosis<select data-bs="paso"><option value="">—</option><option value="1" ${c.paso === 1 ? 'selected' : ''}>1 U</option><option value="0.5" ${c.paso === 0.5 ? 'selected' : ''}>0,5 U</option></select></label>
+    <label class="f">Precisión de la dosis<select data-bs="paso"><option value="">—</option><option value="1" ${c.paso === 1 ? 'selected' : ''}>1 U</option></select></label>
     ${uno('max', 'Dosis máxima de una vez (U)', '—')}<div class="mut" style="margin-top:6px">La dosis máxima es un tope de seguridad: si la cuenta sale mayor, casi seguro que hay un dato mal escrito.</div></div>
     <div id="b_fin">${fin(err)}</div>
     <button class="btn alt" data-go="mas">Volver</button>`;

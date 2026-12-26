@@ -58,13 +58,14 @@
     <button class="btn" data-v="conducir">Apuntar que me he medido</button><button class="btn alt" data-go="hipo">Tengo una hipo</button><button class="btn alt" data-go="hoy">Volver</button>`;
   };
 
+  const dias = n => n === 1 ? '1 día' : n + ' días';
   V.COSAS = { plumaR: ['Pluma de rápida abierta', 28], plumaL: ['Pluma de lenta abierta', 28], sensor: ['Sensor puesto', 14], receta: ['Receta o pedido de agujas y tiras', 30] };
   // Lo que caduca: {fecha:'AAAA-MM-DD', dias}. Devuelve los días que quedan.
   V.quedan = (c, ahora) => { if (!c || !/^\d{4}-\d{2}-\d{2}$/.test(c.fecha || '') || !(c.dias > 0)) return null; const [a, m, d] = c.fecha.split('-').map(Number), h = new Date(ahora); h.setHours(0, 0, 0, 0); return Math.round((new Date(a, m - 1, d + +c.dias) - h) / D); };
   V.avisosCaducidad = (cosas, ahora) => Object.entries(V.COSAS).map(([k, [t]]) => ({ t, q: V.quedan(cosas[k], ahora) })).filter(x => x.q !== null && x.q <= 2)
-    .map(x => `${x.t}: ${x.q < 0 ? 'caducada hace ' + -x.q + ' días' : x.q === 0 ? 'vence hoy' : 'quedan ' + x.q + ' días'}.`);
+    .map(x => `${x.t}: ${x.q < 0 ? 'caducada hace ' + dias(-x.q) : x.q === 0 ? 'vence hoy' : (x.q === 1 ? 'queda ' : 'quedan ') + dias(x.q)}.`);
   V.vistaCaducidades = (cosas, ahora) => `<h1>Caducidades</h1><div class="mut">Pon la fecha de apertura o colocación. Los días los marca el prospecto: cámbialos si el tuyo dice otra cosa.</div>
-    ${Object.entries(V.COSAS).map(([k, [t, def]]) => { const c = cosas[k] || {}, q = V.quedan(c, ahora); return `<div class="card"><b>${t}</b>${q === null ? '' : `<div class="${q <= 2 ? 'low' : 'ok'}">${q < 0 ? 'Caducada hace ' + -q + ' días' : 'Quedan ' + q + ' días'}</div>`}<label class="f">Desde<input type="date" data-cad="${k}:fecha" value="${esc(c.fecha || '')}"></label><label class="f">Dura (días)<input inputmode="numeric" data-cad="${k}:dias" value="${c.dias || def}"></label></div>`; }).join('')}
+    ${Object.entries(V.COSAS).map(([k, [t, def]]) => { const c = cosas[k] || {}, q = V.quedan(c, ahora); return `<div class="card"><b>${t}</b>${q === null ? '' : `<div class="${q <= 2 ? 'low' : 'ok'}">${q < 0 ? 'Caducada hace ' + dias(-q) : (q === 1 ? 'Queda ' : 'Quedan ') + dias(q)}</div>`}<label class="f">Desde<input type="date" data-cad="${k}:fecha" value="${esc(c.fecha || '')}"></label><label class="f">Dura (días)<input inputmode="numeric" data-cad="${k}:dias" value="${c.dias || def}"></label></div>`; }).join('')}
     <div class="card"><div class="mut">Cambia de sitio en cada pinchazo y revisa una vez al mes que no haya bultos. Aguja nueva cada vez.</div></div><button class="btn alt" data-go="hoy">Volver</button>`;
 
   V.vistaEnfermo = (desde, ahora) => `<h1>Estoy enfermo</h1>

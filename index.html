@@ -169,6 +169,9 @@ h1::after{content:"";display:block;width:46px;height:7px;margin-top:5px;backgrou
 /* La barra no se mueve: el punto de la pestaña activa no ocupa sitio y la página siempre llena la pantalla */
 html{min-height:100%}body{min-height:100vh;min-height:100dvh}
 nav button{position:relative}nav button.on::after{position:absolute;left:50%;bottom:-7px;margin:0 0 0 -2px}
+.top{flex-wrap:wrap;gap:4px 10px}.top h1{white-space:nowrap}
+nav .plus{flex:none}nav .plus.on svg{stroke:#fff;filter:none}nav .plus.on::after{display:none}
+.mar-n:not(.ok):not(.hi):not(.low){font-size:64px;opacity:.35}
 </style>
 </head>
 <body>
@@ -182,13 +185,13 @@ nav button{position:relative}nav button.on::after{position:absolute;left:50%;bot
  <button data-go="graficos"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 21h16"/></svg>Gráficos</button>
  <button data-go="mas"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>Más</button>
 </nav>
-<script src="logica.js?v=cd4f524b"></script>
+<script src="logica.js?v=404be949"></script>
 <script src="analisis.js?v=16f34fab"></script>
-<script src="comida.js?v=4812689b"></script>
-<script src="bolo.js?v=2676956a"></script>
+<script src="comida.js?v=2c9753dc"></script>
+<script src="bolo.js?v=f666d74e"></script>
 <script src="hipo.js?v=7773246b"></script>
 <script src="turnos.js?v=a7e6a504"></script>
-<script src="vida.js?v=7c4f8c2e"></script>
+<script src="vida.js?v=bc89861f"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -261,6 +264,7 @@ hoy(){
  const ahora=Date.now(),p=pasados(),v=fresco(),u=v?{glucosa:v.v,t:v.t}:p.find(r=>r.glucosa),c=cls(u?.glucosa),col=COLOR[c];
  document.body.dataset.estado=c;
  const av=(k,t)=>`<div class="card aviso ${k}">${t}</div>`,avisos=[];
+ if(Hipo.vigente(episodio(),ahora))avisos.push(`<div class="card aviso low" data-go="hipo"><b>Tienes una bajada sin cerrar.</b> Toca aquí para seguir la guía y volver a medirte.</div>`);
  if(u&&u.glucosa<A.bajo&&ahora-u.t<45*6e4)avisos.push(av('low',`<b>Glucosa baja ${hace(u.t)}.</b> Trátala según tu pauta y vuelve a medirte a los 15 minutos.`));
  else if(v&&/[↓↘]/.test(v.flecha)&&v.v<100)avisos.push(av('low','Bajando y cerca del límite. Vigílala en el Libre.'));
  if(clave()&&vivo?.fallo)avisos.push(av('',`Sensor sin dato: ${esc(vivo.fallo)}. Mira la app del Libre.`));
@@ -425,7 +429,7 @@ function recuperar(){
  V.querySelector('h1').insertAdjacentHTML('afterend','<div class="card aviso" data-vaciar>Recuperado lo que dejaste a medias. Revísalo, o toca aquí para vaciarlo.</div>');
 }
 function volver(){const v=estado.vuelta||{v:'diario',y:0};estado.vuelta=null;ir(v.v);scrollTo(0,v.y)}
-function ir(v){apartar();estado.vista=v;pintar();void V.offsetWidth;V.classList.add('entra');recuperar();scrollTo(0,0);const m=$('num');if(m&&m.dataset.v)contar(m,m.dataset.v*.7,+m.dataset.v)}
+function ir(v){apartar();estado.vista=v;estado.tForm=Date.now();pintar();void V.offsetWidth;V.classList.add('entra');recuperar();{const c=V.querySelector('.fila1 .chip.on'),f=c?.parentElement;if(c)f.scrollLeft=c.offsetLeft-f.offsetLeft-(f.clientWidth-c.offsetWidth)/2}estado.iniE=v==='nuevo'&&estado.edit?JSON.stringify(camposForm()):'';scrollTo(0,0);const m=$('num');if(m&&m.dataset.v)contar(m,m.dataset.v*.7,+m.dataset.v)}
 function scrub(e){const s=e.target.closest?.('[data-curva]');if(!s||!curvaPts.length)return;const b=s.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*340,q=curvaPts.reduce((a,c)=>Math.abs(c.x-x)<Math.abs(a.x-x)?c:a);
  $('cursor').setAttribute('opacity',1);$('cursor').setAttribute('transform',`translate(${q.x} 0)`);$('cursorP').setAttribute('cy',q.y);
  $('scrub').innerHTML=`<b class="${cls(q.g)}">${Math.round(q.g)}</b> mg/dL · ${new Date(q.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hora(q.t)}`}
@@ -436,6 +440,7 @@ document.addEventListener('input',e=>{if(e.target.id==='f_glucosa')e.target.clas
 function bajar(nombre,texto,tipo){const f=new File([texto],nombre,{type:tipo});
  if(navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).then(()=>true,()=>false);
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nombre;a.click();return Promise.resolve(true)}
+const regs=n=>n===1?'1 registro':n+' registros';
 const hoyISO=()=>new Date().toISOString().slice(0,10);
 
 document.addEventListener('click',async e=>{
@@ -443,7 +448,7 @@ document.addEventListener('click',async e=>{
  if(x=t('[data-paso]')){e.preventDefault();const [k,d]=x.dataset.paso.split(':'),i=$('f_'+k),val=Math.max(0,Math.round(((L.num(i.value)||0)+ +d)*10)/10);i.value=val?n(val):'';return}
  if(x=t('[data-momento]')){$('f_momento').value=x.dataset.momento;document.querySelectorAll('[data-momento]').forEach(b=>b.classList.toggle('on',b===x));return}
  if(t('[data-vaciar]')){estado.borrador=null;estado.ini=null;return ir('nuevo')}
- if(x=t('[data-go]')){estado.edit=null;return ir(x.dataset.go)}
+ if(x=t('[data-go]')){if(estado.vista==='nuevo'&&estado.edit&&estado.iniE&&JSON.stringify(camposForm())!==estado.iniE&&!confirm('Tienes cambios sin guardar en este registro. ¿Salir sin guardarlos?'))return;estado.edit=null;return ir(x.dataset.go)}
  if(x=t('[data-filtro]')){estado.filtro=x.dataset.filtro;estado.max=150;return pintar()}
  if(x=t('[data-dias]')){estado.dias=+x.dataset.dias;return pintar()}
  if(x=t('[data-tip]')){const c=x.closest('.card').querySelector('[data-salida]');if(c)c.textContent=x.dataset.tip;return}
@@ -468,7 +473,7 @@ document.addEventListener('click',async e=>{
  if(t('[data-cancelar]')){estado.edit=null;return volver()}
  if(t('[data-borrar]')){if(!confirm('¿Borrar este registro?'))return;R=R.filter(r=>r!==estado.edit);estado.edit=null;estado.ini=null;guardar();return volver()}
  if(t('[data-guardar]')){
-  const r={...estado.edit,id:estado.edit?.id||L.id(),t:new Date($('f_t').value).getTime(),momento:$('f_momento').value,zona:$('f_zona').value,zonaL:$('f_zonaL').value,dedo:$('f_dedo').value,plato:$('f_plato')?.value??estado.edit?.plato??'',grasa:$('f_grasa').checked,nota:$('f_nota').value.trim()};
+  const r={...estado.edit,id:estado.edit?.id||L.id(),t:!estado.edit&&$('f_t').value===$('f_t').defaultValue?Date.now():new Date($('f_t').value).getTime(),momento:$('f_momento').value,zona:$('f_zona').value,zonaL:$('f_zonaL').value,dedo:$('f_dedo').value,plato:$('f_plato')?.value??estado.edit?.plato??'',grasa:$('f_grasa').checked,nota:$('f_nota').value.trim()};
   if(!Number.isFinite(r.t))return alert('Pon la fecha y la hora.');
   for(const k of ['glucosa','hc','rapida','lenta','peso','ejercicio']){const s=$('f_'+k).value.trim();r[k]=s?L.num(s):null;if(s&&!(r[k]>=0&&/^\d+([.,]\d+)?$/.test(s)))return alert('Revisa los números.')}
   if(r.glucosa&&(r.glucosa<20||r.glucosa>600))return alert('Revisa la glucosa: fuera de 20 a 600.');
@@ -495,19 +500,19 @@ document.addEventListener('change',async e=>{
  if(el.id==='csv'){const res=L.importar(texto,gramos);
   if(res.error){$('res').textContent=res.error+'. Columnas del archivo: '+res.cabecera.join(', ');return}
   const m=L.fundir(R,res.registros);
-  if(!confirm(`Se añadirán ${m.nuevos} registros (${res.saltadas} filas sin datos). ¿Seguir?`))return pintar();
-  R=m.lista;if(guardar()){pintar();$('res').textContent=`Importados ${m.nuevos} registros.`}}
+  if(!confirm(`Se van a añadir: ${regs(m.nuevos)} (filas sin datos: ${res.saltadas}). ¿Seguir?`))return pintar();
+  const antes=R;R=m.lista;if(guardar()){pintar();$('res').textContent=`Importados: ${regs(m.nuevos)}.`}else{R=antes;guardar();pintar()}}
  if(el.id==='json'){try{const d=JSON.parse(texto),ok=d.registros.filter(r=>r&&Number.isFinite(r.t));const m=L.fundir(R,ok);
-  if(!confirm(`La copia añade ${m.nuevos} registros. ¿Seguir?`))return pintar();
-  R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(!R.length||!leer('marea.ajustes',null))A=Object.assign(A,d.ajustes);if(d.turnos)localStorage.setItem('marea.turnos',JSON.stringify({...d.turnos,...leerTurnos()}));if(d.cosas)localStorage.setItem('marea.cosas',JSON.stringify({...d.cosas,...leer('marea.cosas',{})}));if(d.preguntas&&!localStorage.getItem('marea.preguntas'))localStorage.setItem('marea.preguntas',String(d.preguntas));guardar();pintar()}catch{alert('Ese archivo no es una copia válida.')}}
+  if(!confirm(`La copia añade ${regs(m.nuevos)}. ¿Seguir?`))return pintar();
+  const antes=R;R=m.lista;for(const p of d.platos||[])if(p?.nombre&&!P.some(x=>x.nombre===p.nombre))P.push(p);if(d.ajustes&&typeof d.ajustes==='object'&&confirm('¿Recuperar también los ajustes de la copia (límites, nombres de insulina y calculadora)? Sustituyen a los de este móvil.'))A=Object.assign(A,d.ajustes);if(d.turnos)localStorage.setItem('marea.turnos',JSON.stringify({...d.turnos,...leerTurnos()}));if(d.cosas)localStorage.setItem('marea.cosas',JSON.stringify({...d.cosas,...leer('marea.cosas',{})}));if(d.preguntas&&!localStorage.getItem('marea.preguntas'))localStorage.setItem('marea.preguntas',String(d.preguntas));if(!guardar()){R=antes;guardar()}pintar()}catch{alert('No se ha podido recuperar: el archivo no es una copia válida o no cabe en el móvil.')}}
 });
 ir('hoy');
-const ctxB=()=>({A,R,sensor:fresco(),fallo:falloGuardar,enfermo:!!leer('marea.enfermo',0),hipo:Hipo.vigente(episodio(),Date.now()),pendiente:!!estado.borrador&&L.num(estado.borrador.cambios.f_rapida)>0&&Date.now()-estado.borrador.t<=30*6e4,guardar,pintar,apuntar(g,r,u){
+const ctxB=()=>({A,R,curva:curvaS,sensor:fresco(),fallo:falloGuardar,enfermo:!!leer('marea.enfermo',0),hipo:Hipo.vigente(episodio(),Date.now()),pendiente:!!estado.borrador&&L.num(estado.borrador.cambios.f_rapida)>0&&Date.now()-estado.borrador.t<=30*6e4,guardar,pintar,apuntar(g,r,u){
  const t=Date.now(),repe=R.some(o=>o.rapida&&Math.abs(o.t-t)<36e5);
  if(!confirm(`${repe?'Ya hay '+A.rapida+' apuntada en la última hora. ':''}¿Te pones ${n(u)} U ahora? Se guardan en el diario.`))return false;
  const reg={id:L.id(),t,momento:'',zona:'',dedo:'',plato:'',grasa:false,glucosa:g===null?null:Math.round(g),hc:r||null,rapida:u,lenta:null,peso:null,ejercicio:null,nota:''};
  R=[reg,...R].sort((a,b)=>b.t-a.t);if(!guardar())return true;
- ir('hoy');toast('Apuntado ✓');return false}});
+ ir('hoy');toast('Apuntado ✓');return true}});
 Bolo.conecta(ctxB);
 document.addEventListener('input',e=>{if(e.target.id==='v_preg')guardaDato('marea.preguntas',e.target.value)});
 function hojaLineas(){return Vida.hoja({registros:pasados(),dias:estado.dias,ahora:Date.now(),bajo:A.bajo,alto:A.alto,turnos:leerTurnos(),diaDe:Turnos.diaDe,preguntas:localStorage.getItem('marea.preguntas')||''})}
@@ -561,6 +566,11 @@ document.addEventListener('click',e=>{
 setInterval(()=>{const hs=$('h_sensor');if(hs)hs.textContent=Hipo.lectura(fresco());const ep=episodio(),el=$('h_reloj');if(estado.vista!=='hipo'||!el||!ep)return;const s=Hipo.quedan(ep,Date.now());el.textContent=s?Hipo.reloj(s):'Mídete'},1000);
 const alDiaCalc=()=>{if(estado.vista==='calc')Bolo.actualizar(ctxB());if(estado.vista==='conducir')pintar()};
 setInterval(alDiaCalc,15000);document.addEventListener('visibilitychange',alDiaCalc);
+// Al volver a la app: Hoy se pone al día y un registro nuevo abierto hace rato se rehace con la hora y la glucosa de ahora.
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible')return;
+ if(estado.vista==='hoy')return pintar();
+ if(estado.vista==='nuevo'&&!estado.edit&&Date.now()-estado.tForm>10*6e4){ir('nuevo');const g=$('f_glucosa');if(g&&estado.borrador&&'f_glucosa' in estado.borrador.cambios){delete estado.borrador.cambios.f_glucosa;g.value=fresco()?.v??'';g.className='gl '+cls(L.num(g.value))}}});
 leerSensor();setInterval(leerSensor,60000);document.addEventListener('visibilitychange',leerSensor);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
