@@ -50,12 +50,16 @@
 
   // ---- pantallas ----
   C.analisis = null; // última foto o producto, pendiente de que se revise
+  C.nota = ''; // lo que se escribe antes de la foto
+  // Apunta lo que dijo la IA y lo que se dio por bueno, para revisar más adelante cuánto acierta.
+  C.acierto = (a, t) => ({ t, nota: a.nota || '', alimentos: a.alimentos.map((x, i) => ({ nombre: x.nombre, ia: a.ia[i], final: x.gramos, hc100: x.hc_por_100g })) });
   const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-  const filas = a => a.alimentos.map((x, i) => `<label class="f"><span>${esc(x.nombre)}<div class="mut">${n1(x.hc_por_100g)} g de hidratos por 100 g</div></span><input inputmode="decimal" data-gramos="${i}" value="${x.gramos || ''}" placeholder="gramos"></label>`).join('');
+  const filas = a => a.alimentos.map((x, i) => `<label class="f"><span>${esc(x.nombre)}<div class="mut">${n1(x.hc_por_100g)} g de hidratos por 100 g${x.seguridad === 'baja' ? ' · <b class="hi">poco seguro, pésalo</b>' : ''}</div></span><input inputmode="decimal" data-gramos="${i}" value="${x.gramos || ''}" placeholder="gramos"></label>`).join('');
   C.vista = (platos, registros, clave) => {
     const a = C.analisis;
     return `<h1>Comida</h1>
     <div class="card heroe"><div id="fotoPrev" class="scan" hidden></div><div class="camara"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><b class="medio">¿Cuántos hidratos tiene?</b><div class="mut" style="margin:4px 0 6px">Haz una foto al plato. Es una estimación y puede fallar en varias raciones: revisa siempre los gramos.</div>
+    ${clave ? `<input type="text" id="notaFoto" maxlength="300" placeholder="¿Qué es? Ej.: arroz con pollo, sin pan (opcional)" value="${esc(C.nota)}" style="width:100%;margin-bottom:8px">` : ''}
     ${clave ? '<label class="btn">Hacer o elegir foto<input type="file" id="foto" accept="image/*" hidden></label>' : '<button class="btn alt" data-go="mas">Primero conecta el sensor en Más: la foto usa la misma clave</button>'}</div>
     <div id="estadoComida" class="card aviso" hidden></div>
     ${a ? `<div class="card resultado"><b>Revisa antes de usar</b>${filas(a)}${a.duda ? `<div class="mut">${esc(a.duda)}</div>` : ''}<div class="total ok" id="totalRac">${n1(C.total(a.alimentos))} raciones</div>
@@ -86,12 +90,12 @@
     if (pv) { pv.hidden = false; pv.style.backgroundImage = `url(${URL.createObjectURL(file)})`; pv.classList.add('on'); }
     const fin = () => document.getElementById('fotoPrev')?.classList.remove('on');
     try {
-      const r = await fetch(FOTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Plan-Key': clave }, body: JSON.stringify({ imagen: await reducir(file) }), signal: AbortSignal.timeout(60000) });
+      const r = await fetch(FOTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Plan-Key': clave }, body: JSON.stringify({ imagen: await reducir(file), nota: C.nota }), signal: AbortSignal.timeout(60000) });
       if (r.status === 404) { fin(); return aviso('La foto todavía no está activada en tu servidor.'); }
       fin();
       const j = await r.json();
       if (!r.ok || !j.ok || !Array.isArray(j.alimentos)) return aviso('No se ha podido analizar: ' + (j.fallo || 'error ' + r.status) + '.');
-      C.analisis = { alimentos: j.alimentos, duda: j.duda }; repintarComida();
+      C.analisis = { alimentos: j.alimentos, duda: j.duda, nota: C.nota, ia: j.alimentos.map(x => x.gramos) }; C.nota = ''; repintarComida();
     } catch { fin(); aviso('No se ha podido analizar la foto. Puede que aún no esté activada o que no haya conexión.'); }
   };
   const repintarComida = () => { if (document.getElementById('estadoComida')) pintar(); };

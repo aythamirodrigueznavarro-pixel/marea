@@ -187,7 +187,7 @@ nav .plus{flex:none}nav .plus.on svg{stroke:#fff;filter:none}nav .plus.on::after
 </nav>
 <script src="logica.js?v=0c20e490"></script>
 <script src="analisis.js?v=16f34fab"></script>
-<script src="comida.js?v=2c9753dc"></script>
+<script src="comida.js?v=e856f16c"></script>
 <script src="bolo.js?v=f666d74e"></script>
 <script src="hipo.js?v=7773246b"></script>
 <script src="turnos.js?v=a7e6a504"></script>
@@ -468,7 +468,7 @@ document.addEventListener('click',async e=>{
  if(x=t('[data-dedo]')){estado.edit=null;ir('nuevo');$('f_dedo').value=x.dataset.dedo;return}
  if(t('[data-ics]')){if(!A.horaLenta)return alert('Pon primero la hora de la lenta.');return bajar('aviso-lenta.ics',Comida.ics(A.horaLenta,'Insulina lenta',new Date()),'text/calendar')}
  if(t('[data-codigo]'))return Comida.codigo($('codigo').value.replace(/\s/g,''));
- if(t('[data-usar]')){const h=Comida.total(Comida.analisis.alimentos);if(!h)return alert('Pon los gramos.');Comida.analisis=null;estado.edit=null;ir('nuevo');$('f_hc').value=n(h);return}
+ if(t('[data-usar]')){const h=Comida.total(Comida.analisis.alimentos);if(!h)return alert('Pon los gramos.');apuntarFoto();Comida.analisis=null;estado.edit=null;ir('nuevo');$('f_hc').value=n(h);return}
  if(t('[data-aplato]')){const h=Comida.total(Comida.analisis.alimentos),nom=h&&prompt('Nombre del plato',Comida.analisis.alimentos.map(a=>a.nombre).join(', ').slice(0,60));if(!h)return alert('Pon los gramos.');if(!nom?.trim())return;P=P.filter(p=>p.nombre!==nom.trim()).concat({nombre:nom.trim(),hc:h});guardar();return pintar()}
  if(t('[data-nuevoplato]')){const nom=$('p_nombre').value.trim(),h=L.num($('p_hc').value);if(!nom||!(h>=0))return alert('Pon el nombre y las raciones.');P=P.filter(p=>p.nombre!==nom).concat({nombre:nom,hc:h,grasa:$('p_grasa').checked});guardar();return pintar()}
  if(x=t('[data-quitaplato]')){if(confirm('¿Quitar este plato?')){P.splice(+x.dataset.quitaplato,1);guardar();pintar()}return}
@@ -523,13 +523,15 @@ const ctxB=()=>({A,R,curva:curvaS,sensor:fresco(),fallo:falloGuardar,enfermo:!!l
  R=[reg,...R].sort((a,b)=>b.t-a.t);if(!guardar())return true;
  ir('hoy');toast('Apuntado ✓');return true}});
 Bolo.conecta(ctxB);
+document.addEventListener('input',e=>{if(e.target.id==='notaFoto')Comida.nota=e.target.value});
 document.addEventListener('input',e=>{if(e.target.id==='v_preg')guardaDato('marea.preguntas',e.target.value)});
 function hojaLineas(){return Vida.hoja({registros:pasados(),dias:estado.dias,ahora:Date.now(),bajo:A.bajo,alto:A.alto,turnos:leerTurnos(),diaDe:Turnos.diaDe,preguntas:localStorage.getItem('marea.preguntas')||''})}
 const cifras=r=>[r.glucosa&&n(r.glucosa)+' mg/dL',r.hc&&n(r.hc)+' rac',r.rapida&&n(r.rapida)+' U rápida',r.lenta&&n(r.lenta)+' U lenta'].filter(Boolean).join(' · ');
 const cuando=t=>new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function verRepes(){const d=$('repes');if(!d)return;const l=L.repetidos(R);
  d.innerHTML=l.length?`<p>${l.length===1?'1 posible repetido':l.length+' posibles repetidos'}. Revisa antes de borrar: dos pinchazos de verdad también pueden ser iguales.</p>`+l.slice(0,30).map(x=>`<p><b>${cuando(x.sobra.t)}</b> ${esc(cifras(x.sobra))}<br>se parece a ${cuando(x.queda.t)} ${esc(cifras(x.queda))}</p><button class="btn alt" data-borrar-rep="${esc(x.sobra.id)}">Borrar el de ${cuando(x.sobra.t)}</button>`).join(''):'<p>No hay registros repetidos.</p>'}
-const contenidoCopia=()=>JSON.stringify({registros:R,ajustes:A,platos:P,turnos:leerTurnos(),cosas:leer('marea.cosas',{}),preguntas:localStorage.getItem('marea.preguntas')||''});
+const apuntarFoto=()=>{const a=Comida.analisis;if(!a?.ia)return;try{localStorage.setItem('marea.fotos',JSON.stringify([...leer('marea.fotos',[]),Comida.acierto(a,Date.now())].slice(-60)))}catch{}};
+const contenidoCopia=()=>JSON.stringify({fotos:leer('marea.fotos',[]),registros:R,ajustes:A,platos:P,turnos:leerTurnos(),cosas:leer('marea.cosas',{}),preguntas:localStorage.getItem('marea.preguntas')||''});
 // Copia automática en el servidor propio: comprimida y con la misma clave que el sensor.
 const COPIA_URL='https://n8n.arnpropiedades.com/webhook/marea-copia';
 const pedirCopia=async cuerpo=>{const r=await fetch(COPIA_URL,{method:'POST',headers:{'Content-Type':'application/json','x-plan-key':clave()},body:JSON.stringify(cuerpo)});if(!r.ok)throw new Error(r.status);return r.json()};
