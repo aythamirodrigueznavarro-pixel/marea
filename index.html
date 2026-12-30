@@ -312,7 +312,7 @@ nav .plus svg,nav .plus.on svg{width:28px;height:28px;stroke:#08111a;stroke-widt
  <button data-go="graficos"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 21h16"/></svg>Gráficos</button>
  <button data-go="mas"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>Más</button>
 </nav>
-<script src="logica.js?v=22591019"></script>
+<script src="logica.js?v=ca96e621"></script>
 <script src="analisis.js?v=16f34fab"></script>
 <script src="comida.js?v=00a12d49"></script>
 <script src="bolo.js?v=f666d74e"></script>
@@ -516,15 +516,21 @@ const SENSOR_URL='https://n8n.arnpropiedades.com/webhook/plan-padel-glucosa';
 let vivo=null, curvaS=leer('marea.sensor',[]), leyendo=false;
 const clave=()=>localStorage.getItem('marea.clave')||'';
 const fresco=()=>vivo&&!vivo.fallo&&Date.now()-vivo.t<=15*6e4?vivo:null;
+function guardarCurva(nuevas){
+ const u=L.unirCurva(curvaS,nuevas,Date.now());if(u.length===curvaS.length)return;
+ curvaS=u;try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}
+}
 async function leerSensor(){
  if(!clave()||leyendo||document.visibilityState==='hidden')return;
  leyendo=true;
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
  try{const r=await fetch(SENSOR_URL,{headers:{'X-Plan-Key':clave()},cache:'no-store',signal:ac.signal});
-  vivo=r.ok?L.lectura(await r.json(),Date.now()):{fallo:r.status===401||r.status===403?'la clave no es correcta':'el servidor no responde'}}
+  const j=r.ok?await r.json():null;
+  if(j&&j.ok)guardarCurva(j.historial);
+  vivo=r.ok?L.lectura(j,Date.now()):{fallo:r.status===401||r.status===403?'la clave no es correcta':'el servidor no responde'}}
  catch(e){vivo={fallo:/^[!-~]+$/.test(clave())?(typeof L.lectura!=='function'?'la app está a medio actualizar; ciérrala y ábrela otra vez':'sin conexión ('+e.name+')'):'lo pegado no es la clave; desconecta y pégala otra vez'}}
  finally{clearTimeout(to);leyendo=false}
- if(!vivo.fallo&&!curvaS.some(p=>p[0]===vivo.t)){curvaS=curvaS.concat([[vivo.t,vivo.v]]).filter(p=>p[0]>Date.now()-30*864e5);try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}}
+ if(!vivo.fallo)guardarCurva([[vivo.t,vivo.v]]);
  if(estado.vista==='hoy'||estado.vista==='entreno')pintar();
  if(estado.vista==='calc')Bolo.actualizar(ctxB());
  if(estado.vista==='mas'&&$('estadoSensor'))$('estadoSensor').textContent=textoSensor();

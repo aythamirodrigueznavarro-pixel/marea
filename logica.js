@@ -207,6 +207,15 @@
     return { v, t, min: Math.max(0, min), flecha: ['', '↓', '↘', '→', '↗', '↑'][j.tendencia] || '' };
   };
 
+  // Curva guardada [t, mg/dL] más las lecturas nuevas (la de ahora y las 12 h que guarda el sensor).
+  // Rellena los ratos con la app cerrada sin repetir lo que ya había (menos de 2 min de diferencia).
+  L.unirCurva = (curva, nuevas, ahora) => {
+    const r = (curva || []).filter(p => p[0] > ahora - 30 * 864e5);
+    for (const [t, v] of nuevas || [])
+      if (v >= 20 && v <= 600 && t > ahora - 30 * 864e5 && t < ahora + 3e5 && !r.some(p => Math.abs(p[0] - t) < 12e4)) r.push([t, Math.round(v)]);
+    return r.sort((a, b) => a[0] - b[0]);
+  };
+
   // Estadística del diario en un periodo de N días que termina en «ahora».
   L.estadistica = (lista, dias, ahora, bajo, alto) => {
     const r = lista.filter(x => x.t > ahora - dias * 864e5 && x.t <= ahora), g = r.filter(x => x.glucosa).map(x => x.glucosa);
