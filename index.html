@@ -295,7 +295,9 @@ nav .plus svg,nav .plus.on svg{width:28px;height:28px;stroke:#08111a;stroke-widt
 .mc-rango.ok{background:#2ee6a6;color:#08111a}.mc-rango.hi{background:#ffc247;color:#08111a}.mc-rango.low{background:#ff5468;color:#14060a}.mc-rango.ok span,.mc-rango.hi span,.mc-rango.low span{color:inherit}
 .mc-semana{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .mc-d{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border:0;border-radius:12px;background:var(--panel);color:var(--mut);font:600 10px var(--mono)}.mc-d b{font:800 16px -apple-system,system-ui,sans-serif;color:var(--txt)}
-.mc-d.ok{background:#2ee6a62e}.mc-d.hi{background:#ffc24733}.mc-d.low{background:#ff546840}
+.mc-mes{gap:4px}.mc-mes>span{text-align:center;font:600 10px var(--mono);color:var(--mut)}.mc-mes .mc-d{padding:9px 0;border-radius:10px}.mc-mes .mc-d b{font-size:13px}.mc-d.hoy{box-shadow:inset 0 0 0 1.5px var(--txt)}
+.mc-comp{margin:0 0 8px;padding:9px;border-radius:14px;text-align:center;font-size:13px;font-weight:600;background:#2ee6a61f;color:#2ee6a6}.mc-comp.baja{background:#ffc2471f;color:#ffc247}
+.mc-d.ok{background:#2ee6a62e}.mc-d.hi{background:#ffc24733}.mc-d{position:relative}.mc-d.baja::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--low)}
 .mc .an-nota{text-align:center}
 </style>
 </head>
@@ -319,7 +321,7 @@ nav .plus svg,nav .plus.on svg{width:28px;height:28px;stroke:#08111a;stroke-widt
 <script src="vida.js?v=cbeac2b0"></script>
 <script src="pelicula.js?v=3e3c5fb4"></script>
 <script src="entreno.js?v=d303739c"></script>
-<script src="anillo.js?v=0ad8e524"></script>
+<script src="anillo.js?v=62f6d7f1"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -416,7 +418,7 @@ hoy(){
  const tir=e.n?`${lab('7 días')}<div class="h-tir" data-go="graficos"><div class="fila"><div><b class="h-pc">${pc(e.rangos[2])}<small>%</small></b> <span class="mut">en rango</span></div><div class="mut der">media ${Math.round(e.media)}<br>${e.n} mediciones</div></div><div class="barra">${e.rangos.map((x,i)=>x?`<i style="flex:${x};background:${['#d92c4b','#ff5468','#2ee6a6','#ffc247','#ff9a3d'][i]}"></i>`:'').join('')}</div><div class="mut">Bajas ${pc(e.rangos[0]+e.rangos[1])}% · altas ${pc(e.rangos[3]+e.rangos[4])}% · sobre lo que apuntas</div></div>`:'';
  const dias=new Set(p.map(r=>new Date(r.t).toDateString()));let racha=0;for(let d=new Date();dias.has(d.toDateString());d.setDate(d.getDate()-1))racha++;
  const guardada=leer('marea.anillo','anillo'),vistaAn=['mar','marcador'].includes(guardada)?guardada:'anillo',periodo=leer('marea.periodo','dia'),centro=`<div class="faro-e">${v?'<i class="vivo"></i>Sensor en vivo':'Último registro'}${u?' · '+hace(u.t):''}</div><b class="faro-n ${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${u?`<span class="lado">${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}<span class="faro-un">mg/dL</span></span>`:''}</b>${u?'':'<div class="faro-u">sin registros</div>'}<div class="faro-s">${{ok:'En rango',hi:'Alta',low:'Baja'}[c]||'Sin datos'}</div>`;
- const datosAn={registros:p.concat(Entreno.sinApuntar(salud.entrenos,p)),curva:curvaS,ahora,bajo:A.bajo,alto:A.alto},estadoAn={glucosa:u?.glucosa,flecha:v?v.flecha:'',clase:c,extra:dormido?`${Math.floor(dormido/60)}h${String(dormido%60).padStart(2,'0')}`:''};
+ const datosAn={registros:p.concat(Entreno.sinApuntar(salud.entrenos,p)),curva:curvaS,ahora,bajo:A.bajo,alto:A.alto},estadoAn={glucosa:u?.glucosa,flecha:v?v.flecha:'',clase:c,periodo,extra:dormido?`${Math.floor(dormido/60)}h${String(dormido%60).padStart(2,'0')}`:''};
  const portadaHtml=`<section class="faro an an-${vistaAn} ${c}" aria-label="Glucosa actual">${vistaAn==='mar'?Anillo.mar(datosAn,estadoAn,centro):vistaAn==='marcador'?Anillo.marcador(datosAn,estadoAn,centro):Anillo.vista(periodo,datosAn,centro)}</section>`;
  return `<header class="h-top"><div><div class="h-fecha">${new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'')}</div>${racha>1?`<div class="h-racha">${racha} días seguidos apuntando</div>`:''}</div><button class="h-hipo ${c==='low'?'urge':''}" data-go="hipo">Tengo una hipo</button></header>
  ${portadaHtml}

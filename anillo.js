@@ -88,7 +88,7 @@
     return `<div class="an-caja"><svg class="an-svg" viewBox="0 0 360 360">${svg}</svg><div class="an-centro">${medio}</div></div>`;
   };
   const botones = (lista, elegido, dato, clase) => `<div class="seg ${clase}">${lista.map(([k, t]) => `<button class="${k === elegido ? 'on' : ''}" data-${dato}="${k}">${t}</button>`).join('')}</div>`;
-  A.chips = (vista, periodo) => botones(A.VISTAS, vista, 'vista', 'an-chips') + (vista === 'anillo' ? botones(A.PERIODOS, periodo, 'periodo', 'an-chips an-sub') : '');
+  A.chips = (vista, periodo) => botones(A.VISTAS, vista, 'vista', 'an-chips') + (vista !== 'mar' ? botones(A.PERIODOS, periodo, 'periodo', 'an-chips an-sub') : '');
 
   // Mar vivo: el agua sube y baja con la glucosa, las olas corren según la flecha y lo apuntado flota como boyas.
   A.paso = flecha => /[↑↓]/.test(flecha || '') ? 2.6 : /[↗↘]/.test(flecha || '') ? 4.5 : 9;
@@ -108,20 +108,41 @@
     return `<div class="mv" style="--c:${color}"><div class="mv-agua" style="height:${f(n)}%">${ola('o2', v * 1.6)}${ola('', v)}${boyas}${burbujas}</div>${limite(alto, alto)}${limite(bajo, bajo)}<div class="mv-centro">${centro}</div></div>`;
   };
 
-  // Marcador: la cifra, el día en tres bloques y la semana como una tira de partidos.
-  A.marcador = (datos, { clase: c, extra }, centro) => {
-    const semana = A.dias(datos, 7), hoy = semana[6], hoyPc = hoy.n ? Math.round(100 * hoy.ok / hoy.n) : null;
-    const ini = new Date(datos.ahora).setHours(0, 0, 0, 0);
-    const min = datos.registros.filter(r => r.t >= ini && r.t <= datos.ahora).reduce((a, r) => a + (r.ejercicio || 0), 0);
+  // Marcador: la cifra y, según el periodo, hoy, los últimos 7 días o los últimos 30.
+  A.marcador = (datos, { clase: c, extra, periodo = 'dia' }, centro) => {
+    const todos = A.dias(datos, 30), semana = todos.slice(-7);
+    const dias = periodo === 'mes' ? todos : periodo === 'semana' ? semana : todos.slice(-1);
+    const r = A.resumen(dias), conDatos = dias.filter(d => d.n).length;
+    const min = datos.registros.filter(x => x.t >= dias[0].t && x.t <= datos.ahora).reduce((a, x) => a + (x.ejercicio || 0), 0);
+    // El color dice cuánto estuvo en rango; el punto rojo, que hubo alguna baja.
+    const tono = d => !d.n ? '' : (100 * d.ok / d.n >= 70 ? 'ok' : 'hi') + (d.low ? ' baja' : '');
     const bloque = (valor, nombre, cl = '') => `<div class="mc-b ${cl}"><b>${valor}</b><span>${nombre}</span></div>`;
-    const dias = semana.map(d => {
-      const pc = d.n ? Math.round(100 * d.ok / d.n) : null, fecha = new Date(d.t);
-      const tono = !d.n ? '' : d.low ? 'low' : pc >= 70 ? 'ok' : 'hi';
-      return `<button class="mc-d ${tono}" data-andia="${d.atras}" aria-label="Ver el ${fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}"><span>${'DLMXJVS'[fecha.getDay()]}</span><b>${pc ?? '·'}</b></button>`;
-    }).join('');
+    const rango = r.enRango == null ? '—' : r.enRango + '<small>%</small>';
+    const rangoCl = r.enRango == null ? 'mc-rango' : 'mc-rango ' + (periodo === 'dia' && dias[0].low ? 'low' : r.enRango >= 70 ? 'ok' : 'hi');
+    const tiempo = !min ? '—' : periodo === 'dia' || min < 120 ? min + "'" : String(Math.round(min / 6) / 10).replace('.', ',') + '<small> h</small>';
+    const tercero = periodo === 'dia' ? bloque(extra || '—', 'sueño') : bloque(r.n ? r.diasConBajas : '—', 'días con bajas');
+    const casilla = (d, dentro) => {
+      const nombre = new Date(d.t).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+      return `<button class="mc-d ${tono(d)}${d.atras ? '' : ' hoy'}" data-andia="${d.atras}" aria-label="Ver el ${nombre}">${dentro}</button>`;
+    };
+    let tira;
+    if (periodo === 'mes') {
+      const hueco = (new Date(todos[0].t).getDay() + 6) % 7; // el calendario empieza en lunes
+      tira = `<div class="mc-semana mc-mes">${[...'LMXJVSD'].map(l => `<span>${l}</span>`).join('')}${'<i></i>'.repeat(hueco)}${todos.map(d => casilla(d, `<b>${new Date(d.t).getDate()}</b>`)).join('')}</div>`;
+    } else tira = `<div class="mc-semana">${semana.map(d => casilla(d, `<span>${'DLMXJVS'[new Date(d.t).getDay()]}</span><b>${d.n ? Math.round(100 * d.ok / d.n) : '·'}</b>`)).join('')}</div>`;
+    // Comparar solo semanas, y solo si las dos tienen datos suficientes.
+    let comparado = '';
+    if (periodo === 'semana') {
+      const antes = todos.slice(-14, -7);
+      if (conDatos >= 4 && antes.filter(d => d.n).length >= 4) {
+        const dif = r.enRango - A.resumen(antes).enRango;
+        comparado = `<div class="mc-comp ${dif < 0 ? 'baja' : ''}">${dif ? `${dif > 0 ? '▲' : '▼'} ${Math.abs(dif)} puntos en rango` : 'Igual en rango'} que la semana anterior</div>`;
+      }
+    }
+    const nota = (periodo === 'dia' ? '% en rango por día' : `${conDatos} de ${dias.length} días con datos`) + ' · punto rojo: hubo alguna baja · sobre lo registrado';
     return `<div class="mc"><div class="mc-ahora ${c}">${centro}</div>
-      <div class="mc-tres">${bloque(hoyPc == null ? '—' : hoyPc + '<small>%</small>', 'en rango hoy', 'mc-rango ' + (hoyPc == null ? '' : hoy.low ? 'low' : hoyPc >= 70 ? 'ok' : 'hi'))}${bloque(min ? min + "'" : '—', 'ejercicio')}${bloque(extra || '—', 'sueño')}</div>
-      <div class="mc-semana">${dias}</div><div class="an-nota">% en rango por día · rojo: hubo alguna baja</div></div>`;
+      <div class="mc-tres">${bloque(rango, { dia: 'en rango hoy', semana: 'en rango 7 días', mes: 'en rango 30 días' }[periodo], rangoCl)}${bloque(tiempo, 'ejercicio')}${tercero}</div>
+      ${comparado}${tira}<div class="an-nota">${nota}</div></div>`;
   };
 
   if (typeof module !== 'undefined') module.exports = A; else g.Anillo = A;
