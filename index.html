@@ -259,6 +259,44 @@ nav .plus svg,nav .plus.on svg{width:28px;height:28px;stroke:#08111a;stroke-widt
 .m-fila{display:flex;align-items:center;gap:14px;width:100%;padding:13px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--txt);font:inherit;text-align:left}.m-fila:first-child{border-top:0}.m-fila:active{background:#ffffff0a}
 .m-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:#ffffff0d}.m-ic svg{width:22px;height:22px;fill:none;stroke:var(--txt);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .m-tx{flex:1;min-width:0;display:flex;flex-direction:column}.m-tx b{font-weight:600}.m-ch{color:var(--mut);font-size:22px}
+/* Anillo */
+.faro.an{height:auto;margin:6px 0 4px;overflow:visible}.faro.an::after{display:none}.faro.an.an-mar{overflow:hidden}
+.an-caja{position:relative;width:100%;max-width:360px;margin:0 auto;aspect-ratio:1}
+.an-svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 14px #2ee6a622)}
+.entra .an-svg{animation:girar .9s var(--e) both}@keyframes girar{from{transform:rotate(-70deg) scale(.9);opacity:0}}
+.an-h{font:600 11px var(--mono);fill:#6f828c}.an-h.hoy{fill:#fff}
+.an-ahora{filter:drop-shadow(0 0 7px #fff);animation:urge2 2s ease-in-out infinite}@keyframes urge2{50%{opacity:.55}}
+[data-andia]{cursor:pointer}
+.an-centro{position:absolute;inset:21%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.an .faro-e{font-size:9.5px;letter-spacing:1px}.an .faro-n{font-size:82px;letter-spacing:-3px}.an .faro-n .fl{font-size:26px}.an .faro-n .lado{margin:12px 0 0 4px}.an .faro-n:not(.ok):not(.hi):not(.low){font-size:54px}
+.an .faro-s{margin-top:6px;padding:5px 13px;font-size:12px}
+.an-pc{font:500 76px/1.1 var(--num);letter-spacing:-3px;color:#fff}.an-pc small{font-size:30px;letter-spacing:0}
+.an-nota{font-size:11px;color:var(--mut);margin-top:4px}
+.an-chips{margin:8px 0 14px}.an-chips.an-sub{margin:-8px auto 14px;max-width:260px}
+/* Mar vivo */
+.faro.an.an-mar{margin:0 -14px 4px}
+.mv{position:relative;height:440px;overflow:hidden;isolation:isolate}
+.mv-agua{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(color-mix(in srgb,var(--c) 52%,transparent),color-mix(in srgb,var(--c) 8%,transparent));z-index:-1;transition:height 1s var(--e)}
+.entra .mv-agua{animation:subir 1.4s var(--e) both}@keyframes subir{from{height:0}}
+.mv-ola{position:absolute;left:0;bottom:100%;width:200%;height:26px;fill:color-mix(in srgb,var(--c) 52%,transparent);animation:correr linear infinite}.mv-ola.o2{fill:color-mix(in srgb,var(--c) 28%,transparent);bottom:calc(100% + 6px);animation-direction:reverse}
+@keyframes correr{to{transform:translateX(-50%)}}
+.mv-boya{position:absolute;top:-13px;transform:translateX(-50%);padding:4px 9px;border-radius:99px;background:var(--c);color:#08111a;font:700 11px -apple-system,system-ui,sans-serif;white-space:nowrap;animation:flotar 3s ease-in-out infinite}
+@keyframes flotar{50%{margin-top:-8px}}
+.mv-burbuja{position:absolute;bottom:4px;width:8px;height:8px;border-radius:50%;border:1.5px solid #ffffff80;animation:burbuja 3.6s ease-in infinite}@keyframes burbuja{to{transform:translateY(-140px);opacity:0}}
+.mv-centro{position:absolute;left:0;right:0;top:36px;display:flex;flex-direction:column;align-items:center;text-shadow:0 2px 22px var(--bg)}
+.mv-centro .faro-n{font-size:136px}
+/* Marcador */
+.faro.an.an-marcador{margin:6px 0 4px}
+.mc-ahora{display:flex;flex-direction:column;align-items:center;padding:18px 12px;border-radius:26px;background:var(--panel);border:2px solid #ffffff14}
+.mc-ahora.ok{border-color:#2ee6a6}.mc-ahora.hi{border-color:#ffc247}.mc-ahora.low{border-color:#ff5468}
+.mc .faro-n{font-family:-apple-system,system-ui,sans-serif;font-weight:800;font-size:112px;letter-spacing:-6px}
+.mc-tres{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin:8px 0}
+.mc-b{background:var(--panel);border-radius:20px;padding:14px 4px;text-align:center}.mc-b b{display:block;font:800 30px -apple-system,system-ui,sans-serif;letter-spacing:-1px}.mc-b b small{font-size:15px;color:inherit}.mc-b span{font-size:11px;color:var(--mut)}
+.mc-rango.ok{background:#2ee6a6;color:#08111a}.mc-rango.hi{background:#ffc247;color:#08111a}.mc-rango.low{background:#ff5468;color:#14060a}.mc-rango.ok span,.mc-rango.hi span,.mc-rango.low span{color:inherit}
+.mc-semana{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.mc-d{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border:0;border-radius:12px;background:var(--panel);color:var(--mut);font:600 10px var(--mono)}.mc-d b{font:800 16px -apple-system,system-ui,sans-serif;color:var(--txt)}
+.mc-d.ok{background:#2ee6a62e}.mc-d.hi{background:#ffc24733}.mc-d.low{background:#ff546840}
+.mc .an-nota{text-align:center}
 </style>
 </head>
 <body>
@@ -281,6 +319,7 @@ nav .plus svg,nav .plus.on svg{width:28px;height:28px;stroke:#08111a;stroke-widt
 <script src="vida.js?v=cbeac2b0"></script>
 <script src="pelicula.js?v=3e3c5fb4"></script>
 <script src="entreno.js?v=d303739c"></script>
+<script src="anillo.js?v=0ad8e524"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -376,16 +415,12 @@ hoy(){
  const e=L.estadistica(p,7,ahora,A.bajo,A.alto),pc=x=>Math.round(100*x/e.n);
  const tir=e.n?`${lab('7 días')}<div class="h-tir" data-go="graficos"><div class="fila"><div><b class="h-pc">${pc(e.rangos[2])}<small>%</small></b> <span class="mut">en rango</span></div><div class="mut der">media ${Math.round(e.media)}<br>${e.n} mediciones</div></div><div class="barra">${e.rangos.map((x,i)=>x?`<i style="flex:${x};background:${['#d92c4b','#ff5468','#2ee6a6','#ffc247','#ff9a3d'][i]}"></i>`:'').join('')}</div><div class="mut">Bajas ${pc(e.rangos[0]+e.rangos[1])}% · altas ${pc(e.rangos[3]+e.rangos[4])}% · sobre lo que apuntas</div></div>`:'';
  const dias=new Set(p.map(r=>new Date(r.t).toDateString()));let racha=0;for(let d=new Date();dias.has(d.toDateString());d.setDate(d.getDate()-1))racha++;
- // El mar del faro: su superficie es la curva real del sensor de las últimas 3 horas.
- const h3=3*36e5,nivel=g=>12+Math.max(0,Math.min(1,(g-40)/260))*62,f1=x=>x.toFixed(1);
- const sp=curvaS.filter(x=>x[0]>ahora-h3&&x[0]<=ahora+6e4).sort((a,b)=>a[0]-b[0]).map(x=>[Math.min(96,(x[0]-(ahora-h3))/h3*96),100-nivel(x[1]),nivel(x[1])]);
- const ult=sp.at(-1);
- const mar=sp.length>1?`<svg class="sea" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".46"/><stop offset="1" stop-color="${col}" stop-opacity=".05"/></linearGradient></defs><path d="M0 100V${f1(sp[0][1])}${sp.map(q=>`L${f1(q[0])} ${f1(q[1])}`).join('')}H100V100Z" fill="url(#sg)"/><polyline points="${sp.map(q=>f1(q[0])+','+f1(q[1])).join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>${v?`<i class="ahora" style="left:${f1(ult[0])}%;bottom:${f1(ult[2])}%"></i>`:''}<span class="faro-t">últimas 3 h</span>`
-  :`<div class="agua" style="height:${u?f1(nivel(u.glucosa)):0}%"><svg class="ola o2" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20Q150 0 300 20T600 20T900 20T1200 20V40H0Z"/></svg><svg class="ola" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20Q150 0 300 20T600 20T900 20T1200 20V40H0Z"/></svg></div>`;
+ const guardada=leer('marea.anillo','anillo'),vistaAn=['mar','marcador'].includes(guardada)?guardada:'anillo',periodo=leer('marea.periodo','dia'),centro=`<div class="faro-e">${v?'<i class="vivo"></i>Sensor en vivo':'Último registro'}${u?' · '+hace(u.t):''}</div><b class="faro-n ${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${u?`<span class="lado">${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}<span class="faro-un">mg/dL</span></span>`:''}</b>${u?'':'<div class="faro-u">sin registros</div>'}<div class="faro-s">${{ok:'En rango',hi:'Alta',low:'Baja'}[c]||'Sin datos'}</div>`;
+ const datosAn={registros:p.concat(Entreno.sinApuntar(salud.entrenos,p)),curva:curvaS,ahora,bajo:A.bajo,alto:A.alto},estadoAn={glucosa:u?.glucosa,flecha:v?v.flecha:'',clase:c,extra:dormido?`${Math.floor(dormido/60)}h${String(dormido%60).padStart(2,'0')}`:''};
+ const portadaHtml=`<section class="faro an an-${vistaAn} ${c}" aria-label="Glucosa actual">${vistaAn==='mar'?Anillo.mar(datosAn,estadoAn,centro):vistaAn==='marcador'?Anillo.marcador(datosAn,estadoAn,centro):Anillo.vista(periodo,datosAn,centro)}</section>`;
  return `<header class="h-top"><div><div class="h-fecha">${new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'')}</div>${racha>1?`<div class="h-racha">${racha} días seguidos apuntando</div>`:''}</div><button class="h-hipo ${c==='low'?'urge':''}" data-go="hipo">Tengo una hipo</button></header>
- <section class="faro ${c}" aria-label="Glucosa actual">${mar}
- <i class="lim" style="bottom:${f1(nivel(A.alto))}%"><em>${A.alto}</em></i><i class="lim" style="bottom:${f1(nivel(A.bajo))}%"><em>${A.bajo}</em></i>
- <div class="faro-c"><div class="faro-e">${v?'<i class="vivo"></i>Sensor en vivo':'Último registro'}${u?' · '+hace(u.t):''}</div><b class="faro-n ${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${u?`<span class="lado">${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}<span class="faro-un">mg/dL</span></span>`:''}</b>${u?'':'<div class="faro-u">sin registros</div>'}<div class="faro-s">${{ok:'En rango',hi:'Alta',low:'Baja'}[c]||'Sin datos'}</div></div></section>
+ ${portadaHtml}
+ ${Anillo.chips(vistaAn,periodo)}
  ${avisos.join('')}
  ${clave()?'':'<button class="btn alt" data-go="mas" style="margin:0 0 10px">Conectar el sensor</button>'}
  <div class="h-acc"><button data-go="comida">${ico('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}Foto</button><button data-go="calc">${ico('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>')}Calcular</button><button data-go="entreno">${ico('<circle cx="13" cy="4.5" r="2"/><path d="M5 21l4-5-1-5 5-3 2 4h4M9 11l-4 2M11 14l4 3-1 5"/>')}Entreno</button><button data-dictar>${ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')}Dictar</button></div>
@@ -520,6 +555,9 @@ function rellenarVoz(){
 document.addEventListener('click',e=>{
  const t=s=>e.target.closest(s);let x;
  if(t('[data-dictar]')){ir('nuevo');$('voz')?.focus();return}
+ if(x=t('[data-vista]')){try{localStorage.setItem('marea.anillo',JSON.stringify(x.dataset.vista))}catch{}return pintar()}
+ if(x=t('[data-periodo]')){try{localStorage.setItem('marea.periodo',JSON.stringify(x.dataset.periodo))}catch{}return pintar()}
+ if(x=t('[data-andia]')){estado.atras=+x.dataset.andia;estado.vent=24;pintar();document.querySelector('.peli')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  if(x=t('[data-vent]')){estado.vent=+x.dataset.vent;return pintar()}
  if(x=t('[data-dia]')){const d=+x.dataset.dia;estado.atras=d?Math.max(0,Math.min(30,estado.atras+d)):0;return pintar()}
  const s=leer('marea.entreno',null),pon=v=>{if(guardaDato('marea.entreno',JSON.stringify(v)))pintar()};
