@@ -109,6 +109,38 @@
     return ahora - s < 12 * 36e5 && !registros.some(r => r.lenta && r.t >= s - 6 * 36e5 && r.t <= ahora);
   };
 
+  // Lo dicho o escrito en una frase → campos del registro. No adivina: lo dudoso se deja vacío y se avisa.
+  L.dictado = texto => {
+    const palabras = { cero: 0, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, treinta: 30 };
+    let s = ' ' + String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+    s = s.replace(/[a-z]+/g, w => Object.hasOwn(palabras, w) ? String(palabras[w]) : w)
+      .replace(/(\d),(\d)/g, '$1.$2').replace(/[,;.](?!\d)/g, ' | ')
+      .replace(/(\d+) (racion(?:es)?) y media/g, (_, a, r) => `${+a + .5} ${r}`).replace(/media racion/g, '0.5 racion');
+    const out = { dudas: [] };
+    const N = '(\\d+(?:\\.\\d+)?)';
+    const coger = (re, f) => { const m = s.match(new RegExp(re)); if (!m) return null; s = s.replace(m[0], ' | '); return f ? f(m) : +m[1]; };
+    const g = coger(`(?:glucosa|azucar|glucemia)(?: (?:en|de|a|esta en|tengo en))? ${N}`) ?? coger(`${N} de (?:glucosa|azucar|glucemia)`) ?? coger(`(?:estoy|tengo) (?:en|a) ${N}(?! ?(?:unidades|u |racion|gramos|min|de ))`);
+    if (g != null) g >= 20 && g <= 600 ? out.glucosa = Math.round(g) : out.dudas.push('glucosa');
+    const min = coger(`${N} (?:minutos|min) (?:de )?(?:ejercicio|entreno|entrenamiento|entrenando|deporte|correr|corriendo|carrera|bici|gimnasio|pesas|padel|natacion|nadando|caminar|caminando|andando|futbol)`)
+      ?? coger(`${N} horas? (?:de )?(?:ejercicio|entreno|entrenamiento|entrenando|deporte|correr|corriendo|carrera|bici|gimnasio|pesas|padel|natacion|nadando|caminar|caminando|andando|futbol)`, m => +m[1] * 60);
+    if (min != null) out.ejercicio = Math.round(min);
+    const gr = coger(`${N} (?:gramos|gr|g) de (?:hidratos|carbohidratos|hc)(?: de carbono)?`);
+    const rac = coger(`${N} racion(?:es)?`) ?? (gr != null ? gr / 10 : null);
+    if (rac != null) rac <= 40 ? out.hc = Math.round(rac * 10) / 10 : out.dudas.push('raciones');
+    if (/no (?:me )?(?:he |voy a )?(?:puesto|pinchado|puse|pinche|pongo|ponerme|pincharme)/.test(s)) out.dudas.push('insulina');
+    else for (const [k, nombres, max] of [['rapida', '(?:rapida|novorapid|humalog|fiasp|apidra)', 40], ['lenta', '(?:lenta|basal|toujeo|lantus|tresiba|levemir|abasaglar)', 80]]) {
+      const v = coger(`${N} (?:(?:unidades|u) )?de (?:la )?(?:insulina )?${nombres}`) ?? coger(`${N} (?:unidades|u) ${nombres}`)
+        ?? coger(`${nombres} (?:de |: )?${N}(?! ?(?:racion|gramos|min|de ))`) ?? coger(`${N} ${nombres}`);
+      if (v == null) { if (new RegExp(nombres).test(s)) out.dudas.push(k); continue; }
+      Number.isInteger(v) && v > 0 && v <= max ? out[k] = v : out.dudas.push(k);
+    }
+    const momentos = [['antes (?:del |de )?desayun', 'Antes del desayuno'], ['despues (?:del |de )?desayun', 'Después del desayuno'], ['antes (?:de la |de )?(?:comida|comer|almuerzo)', 'Antes de la comida'], ['despues (?:de la |de )?(?:comida|comer|almuerzo)', 'Después de la comida'],
+      ['antes (?:de la |de )?cena', 'Antes de la cena'], ['despues (?:de la |de )?cena', 'Después de la cena'], ['antes (?:del |de )?(?:ejercicio|entren)', 'Antes del ejercicio'], ['despues (?:del |de )?(?:ejercicio|entren)', 'Después del ejercicio'], ['antes de (?:acostar|dormir)', 'Antes de acostarse'],
+      ['ayunas', 'En ayunas'], ['desayun', 'Desayuno'], ['(?:comida|comiendo|almuerzo|almorzando|he comido)', 'Comida'], ['(?:cena|cenando|cene)', 'Cena']];
+    const m = momentos.find(([re]) => new RegExp(re).test(' ' + String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+    if (m) out.momento = m[1];
+    return out;
+  };
   L.clave = r => [Math.floor(r.t / 6e4), r.glucosa || '', r.hc || '', r.rapida || '', r.lenta || ''].join('|');
   // Las cifras llegadas como texto se convierten; si una no se entiende, el archivo no vale.
   L.normalizar = r => {

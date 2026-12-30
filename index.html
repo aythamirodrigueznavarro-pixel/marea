@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--txt:#f4f7ff;--mut:#93a0c4;--ok:#3df5b0;--hi:#ffbe55;--low:#ff5c7a;--a:#6d7bff;--b:#22d3ee;--glass:#ffffff0b;--line:#ffffff1a;--e:cubic-bezier(.2,.8,.2,1)}
+:root{--txt:#f4f7f8;--mut:#9aa8b4;--ok:#2ee6a6;--hi:#ffc247;--low:#ff5468;--a:#6cb8ff;--b:#2ee6a6;--glass:#ffffff0a;--line:#ffffff14;--e:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:#060914}
 body{background:#060914;color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;max-width:430px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 14px 130px;color-scheme:dark;overflow-x:hidden;-webkit-font-smoothing:antialiased}
@@ -172,6 +172,19 @@ nav button{position:relative}nav button.on::after{position:absolute;left:50%;bot
 .top{flex-wrap:wrap;gap:4px 10px}.top h1{white-space:nowrap}
 nav .plus{flex:none}nav .plus.on svg{stroke:#fff;filter:none}nav .plus.on::after{display:none}
 .mar-n:not(.ok):not(.hi):not(.low){font-size:64px;opacity:.35}
+/* marea nocturna */
+html,body,body::before{background:#0a0f14}
+.card{background:#141c24;border:1px solid #ffffff10;box-shadow:0 10px 28px #00000040}
+.card.aviso{background:#2a2317;border-color:#ffc24755}.card.aviso.low,.card.low.aviso{background:#2d151b;border-color:#ff546877}
+.mar-n{font-size:96px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-4px}
+.mar{height:210px;min-height:0}
+.peli{padding:14px 12px 12px}.peli svg[data-curva]{margin:8px 0}
+.nav-d{flex:none;width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--txt);font-size:24px;line-height:1}.nav-d:disabled{opacity:.25}
+.peli .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#0a0f14;border-radius:14px;padding:4px}.peli .seg button{border:0;background:none;color:var(--mut);border-radius:11px;padding:8px 0;font:600 13px -apple-system,system-ui,sans-serif}.peli .seg button.on{background:#6cb8ff;color:#06121f}
+.ley{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:11px;color:var(--mut)}.ley span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--c);margin-right:5px}
+.chip.on,.seg button.on{color:#06121f}
+.acc{grid-template-columns:repeat(3,1fr)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -185,13 +198,15 @@ nav .plus{flex:none}nav .plus.on svg{stroke:#fff;filter:none}nav .plus.on::after
  <button data-go="graficos"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 21h16"/></svg>Gráficos</button>
  <button data-go="mas"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>Más</button>
 </nav>
-<script src="logica.js?v=0c20e490"></script>
+<script src="logica.js?v=22591019"></script>
 <script src="analisis.js?v=16f34fab"></script>
-<script src="comida.js?v=e856f16c"></script>
+<script src="comida.js?v=00a12d49"></script>
 <script src="bolo.js?v=f666d74e"></script>
 <script src="hipo.js?v=7773246b"></script>
 <script src="turnos.js?v=a7e6a504"></script>
-<script src="vida.js?v=bc89861f"></script>
+<script src="vida.js?v=cbeac2b0"></script>
+<script src="pelicula.js?v=3e3c5fb4"></script>
+<script src="entreno.js?v=d303739c"></script>
 <script>
 const $=id=>document.getElementById(id), V=$('v');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -216,7 +231,7 @@ navigator.storage?.persist?.();
 const MOMENTOS=['En ayunas','Antes del desayuno','Desayuno','Después del desayuno','Antes de la comida','Comida','Después de la comida','Antes de la cena','Cena','Después de la cena','Antes de acostarse','Noche','Antes del ejercicio','Después del ejercicio','Tentempié','Otro'];
 const ZONAS=[['Brazo izq.',76,120],['Brazo der.',224,120],['Abdomen arriba izq.',128,162],['Abdomen arriba der.',172,162],['Abdomen abajo izq.',128,192],['Abdomen abajo der.',172,192],['Muslo izq.',126,265],['Muslo der.',174,265]];
 const DEDOS=['Pulgar izq.','Índice izq.','Corazón izq.','Anular izq.','Meñique izq.','Pulgar der.','Índice der.','Corazón der.','Anular der.','Meñique der.'];
-const COLOR={ok:'#3df5b0',hi:'#ffbe55',low:'#ff5c7a','':'#93a0c4'};let curvaPts=[];
+const COLOR={ok:'#2ee6a6',hi:'#ffc247',low:'#ff5468','':'#9aa8b4'};let curvaPts=[];
 const cls=g=>!g?'':g<A.bajo?'low':g>A.alto?'hi':'ok';
 const hora=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 const hace=t=>{const m=Math.round((Date.now()-t)/6e4);return m<60?`hace ${m} min`:m<2880?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`};
@@ -272,23 +287,14 @@ hoy(){
  if(L.lentaPendiente(A.horaLenta,p,ahora))avisos.push(av('',`No has apuntado la última ${esc(A.lenta)}. Comprueba si te la pusiste antes de hacer nada.`));
  if(leer('marea.enfermo',0))avisos.push(`<div class="card aviso low" data-go="enfermo">Modo enfermo activo: mídete cada 2 a 4 horas. Toca aquí.</div>`);
  for(const t of Vida.avisosCaducidad(leer('marea.cosas',{}),ahora))avisos.push(`<div class="card aviso" data-go="caducidades">${esc(t)}</div>`);
- {const no=Vida.noche({registros:p,curva:curvaS,ahora,bajo:A.bajo});if(no)avisos.push(av('low',`Hoy hiciste ejercicio: esta noche hay más riesgo de bajada. Mídete antes de acostarte.${no.baja?` De ${no.con} noches así con medidas, en ${no.baja} hubo alguna baja.`:''}`))}
+ {const no=Vida.noche({registros:p.concat(Entreno.sinApuntar(leer('marea.salud',{entrenos:[]}).entrenos,p)),curva:curvaS,ahora,bajo:A.bajo});if(no)avisos.push(av('low',`Hoy hiciste ejercicio: esta noche hay más riesgo de bajada. Mídete antes de acostarte.${no.baja?` De ${no.con} noches así con medidas, en ${no.baja} hubo alguna baja.`:''}`))}
  if(p.find(r=>r.grasa&&ahora-r.t<6*36e5))avisos.push(av('','Comida grasa hace poco: la glucosa puede subir horas después. Revísala.'));
  if(estado.borrador&&ahora-estado.borrador.t<=30*6e4)avisos.push(`<div class="card aviso" data-go="nuevo"><b>Tienes un registro a medias sin guardar.</b> Toca aquí para terminarlo.</div>`);
  if(R.length&&ahora-Math.max(A.copia,leer('marea.nube',{}).t||0)>7*864e5)avisos.push(`<div class="card aviso" data-go="mas">Hace más de una semana que no guardas una copia. Toca aquí.</div>`);
- const sens=curvaS.filter(x=>x[0]>ahora-3*36e5).map(x=>({t:x[0],g:x[1]})),esS=sens.length>2,pts=esS?sens:p.filter(r=>r.glucosa).slice(0,20).reverse().map(r=>({t:r.t,g:r.glucosa}));
- let curva='';curvaPts=[];
- if(pts.length>1){const max=Math.max(A.alto+30,...pts.map(q=>q.g)),min=Math.min(A.bajo-20,...pts.map(q=>q.g)),Y=g=>118-(g-min)*106/(max-min),t0=pts[0].t,t1=pts.at(-1).t;
-  curvaPts=pts.map((q,i)=>({...q,x:8+(esS?(q.t-t0)/(t1-t0):i/(pts.length-1))*324,y:Y(q.g)}));
-  const linea=curvaPts.map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' '),ult=curvaPts.at(-1);
-  const marcas=esS?p.filter(r=>r.t>=t0&&r.t<=t1&&(r.rapida||r.hc)).map(r=>{const x=(8+(r.t-t0)/(t1-t0)*324).toFixed(1);return `<path d="M${x} 16V126" stroke="#ffffff40" stroke-dasharray="2 3"/><text x="${x}" y="11" text-anchor="middle" class="eje" style="fill:#f4f7ff">${[r.rapida&&n(r.rapida)+' U',r.hc&&n(r.hc)+' rac'].filter(Boolean).join(' · ')}</text>`}).join(''):'';
-  curva=`<div class="card"><div class="fila"><b>${esS?'Sensor · 3 h':'Últimas mediciones'}</b><span class="mut" id="scrub">Desliza el dedo por la curva</span></div>
-  <svg data-curva viewBox="0 0 340 130"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".34"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-  <rect y="${Y(A.alto)}" width="340" height="${Y(A.bajo)-Y(A.alto)}" rx="6" fill="#3df5b00f"/><text x="4" y="${Y(A.alto)-3}" class="eje">${A.alto}</text><text x="4" y="${Y(A.bajo)+10}" class="eje">${A.bajo}</text>
-  <polygon points="8,128 ${linea} ${ult.x.toFixed(1)},128" fill="url(#cg)"/><polyline class="traza" pathLength="1" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linea}"/>
-  ${esS?'':curvaPts.map(q=>`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="3" fill="${COLOR[cls(q.g)]}"/>`).join('')}
-  <circle class="pulso" cx="${ult.x.toFixed(1)}" cy="${ult.y.toFixed(1)}" r="5" fill="${col}"/>
-  ${marcas}<g id="cursor" opacity="0"><path d="M0 4V128" stroke="#ffffff55"/><circle id="cursorP" r="5" fill="#fff"/></g></svg></div>`}
+ const salud=leer('marea.salud',{entrenos:[],sueno:[]}),dormido=Entreno.dormido(salud.sueno,ahora);
+ const peli=Pelicula.tarjeta({registros:p.concat(Entreno.sinApuntar(salud.entrenos,p)),curva:curvaS,ahora,bajo:A.bajo,alto:A.alto},estado.vent,estado.atras);curvaPts=peli.puntos;
+ const curva=peli.html,entrenando=leer('marea.entreno',null);
+ if(entrenando)avisos.push(`<div class="card aviso" data-go="entreno"><b>Entreno en marcha · ${Entreno.minutos(entrenando,ahora)} min.</b> Toca para volver.</div>`);
  const ini=new Date().setHours(0,0,0,0),hoyR=p.filter(r=>r.t>=ini),suma=k=>Math.round(hoyR.reduce((a,r)=>a+(r[k]||0),0)*10)/10;
  const tira=`<div class="tira"><div><b>${hoyR.filter(r=>r.glucosa).length}</b><span>mediciones</span></div><div><b>${n(suma('hc'))}</b><span>raciones</span></div><div><b>${n(suma('rapida'))}</b><span>U rápida</span></div><div><b class="${hoyR.some(r=>r.lenta)?'ok':''}">${hoyR.some(r=>r.lenta)?'✓':'—'}</b><span>lenta hoy</span></div></div>`;
  const dosis=(k,nom)=>{const r=p.find(x=>x[k]);return `<div class="card"><div class="mut"><i class="dot ${k}"></i>${esc(nom)}</div><b class="medio">${r?hace(r.t):'sin datos'}</b><div class="mut">${r?n(r[k])+' U · '+hora(r.t):''}</div></div>`};
@@ -302,8 +308,8 @@ hoy(){
  <i class="lim" style="bottom:${nivel(A.alto)}%"><em>${A.alto}</em></i><i class="lim" style="bottom:${nivel(A.bajo)}%"><em>${A.bajo}</em></i>
  <div class="mar-c"><div class="mar-e">${v?'<i class="vivo"></i>Sensor en vivo':'Último registro'}</div><b class="mar-n ${c}"><span id="num" data-v="${u?Math.round(u.glucosa):''}">${u?Math.round(u.glucosa):'—'}</span>${v&&v.flecha?`<span class="fl">${v.flecha}</span>`:''}</b><div class="mut">${u?'mg/dL · '+hace(u.t):'sin registros'}</div><div class="mar-s">${{ok:'En rango',hi:'Alta',low:'Baja'}[c]||'Sin datos'}</div></div></section>
  ${clave()?'':'<div class="chips" style="justify-content:center;margin-bottom:10px"><button class="chip" data-go="mas">Conectar el sensor</button></div>'}
- ${tira}${curva}<div class="two">${dosis('rapida',A.rapida)}${dosis('lenta',A.lenta)}</div>${tir}
- <h2>Accesos</h2><div class="acc"><button class="ac" data-go="comida" style="--ic:#ffbe55"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>Comida</button><button class="ac" data-go="extras" style="--ic:#3df5b0"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Ejercicio</button><button class="ac" data-go="zonas" style="--ic:#6d7bff"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Zonas</button><button class="ac" data-go="turnos" style="--ic:#22d3ee"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Turnos</button><button class="ac" data-go="conducir" style="--ic:#9fb0ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M3.5 10.5l6.1 1M20.5 10.5l-6.1 1"/></svg>Conducir</button><button class="ac" data-go="caducidades" style="--ic:#ffbe55"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3l4 6 4-6V3M8 21v-3l4-6 4 6v3"/></svg>Caducidades</button><button class="ac" data-go="enfermo" style="--ic:#ff5c7a"><svg viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/></svg>Enfermo</button><button class="ac" data-go="hoja" style="--ic:#3df5b0"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>Consulta</button></div>`;
+ ${curva}${tira}${dormido?`<div class="card"><div class="fila"><div><b>Sueño</b><div class="mut">últimas 24 h · del reloj</div></div><b class="medio">${Math.floor(dormido/60)} h ${dormido%60} min</b></div></div>`:''}<div class="two">${dosis('rapida',A.rapida)}${dosis('lenta',A.lenta)}</div>${tir}
+ <h2>Accesos</h2><div class="acc"><button class="ac" data-go="entreno" style="--ic:#2ee6a6"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2"/><path d="M5 21l4-5-1-5 5-3 2 4h4M9 11l-4 2M11 14l4 3-1 5"/></svg>Entreno</button><button class="ac" data-go="comida" style="--ic:#ffbe55"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>Comida</button><button class="ac" data-go="extras" style="--ic:#3df5b0"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Ejercicio</button><button class="ac" data-go="zonas" style="--ic:#6d7bff"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Zonas</button><button class="ac" data-go="turnos" style="--ic:#22d3ee"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Turnos</button><button class="ac" data-go="conducir" style="--ic:#9fb0ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M3.5 10.5l6.1 1M20.5 10.5l-6.1 1"/></svg>Conducir</button><button class="ac" data-go="caducidades" style="--ic:#ffbe55"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3l4 6 4-6V3M8 21v-3l4-6 4 6v3"/></svg>Caducidades</button><button class="ac" data-go="enfermo" style="--ic:#ff5c7a"><svg viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/></svg>Enfermo</button><button class="ac" data-go="hoja" style="--ic:#3df5b0"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>Consulta</button></div>`;
 },
 diario(){
  const f=estado.filtro,q=estado.q.toLowerCase(),lista=R.filter(r=>(f==='Hipos'?r.glucosa&&r.glucosa<A.bajo:f==='Altas'?r.glucosa>A.alto:f==='Comidas'?r.hc:true)&&(!q||[r.nota,r.momento,r.plato,r.zona,r.zonaL].some(x=>x&&x.toLowerCase().includes(q))));
@@ -322,12 +328,16 @@ nuevo(){
  const paso=(k,t,d)=>`<label class="f">${esc(t)}<span class="paso"><button type="button" data-paso="${k}:-${d}">−</button><input inputmode="decimal" id="f_${k}" value="${r[k]?n(r[k]):''}" placeholder="—"><button type="button" data-paso="${k}:${d}">+</button></span></label>`;
  const sel=(k,t,ops)=>`<label class="f">${t}<select id="f_${k}"><option value="">—</option>${[...new Set([...ops,r[k]].filter(Boolean))].map(o=>`<option ${o===r[k]?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
  return `<h1>${estado.edit?'Editar registro':'Nuevo registro'}</h1>
+ ${estado.edit?'':`<div class="card" style="margin-top:12px"><b>Dilo en una frase</b><div class="mut">Toca la casilla y usa el micrófono del teclado. Ej.: «glucosa 140, 4 raciones, 6 de rápida, comiendo arroz».</div><textarea id="voz" placeholder="Habla o escribe aquí"></textarea><button type="button" class="btn alt" data-voz>Rellenar el registro</button><div id="vozRes" class="mut" hidden></div></div>`}
  <div class="card heroe" style="margin-top:12px"><div class="mut">${!estado.edit&&fresco()?'Glucosa del sensor (puedes cambiarla)':'Glucosa (mg/dL)'}</div><input class="gl ${cls(r.glucosa)}" inputmode="numeric" id="f_glucosa" value="${r.glucosa?Math.round(r.glucosa):''}" placeholder="—"></div>
  <input type="hidden" id="f_momento" value="${esc(r.momento||'')}"><div class="chips fila1">${[...new Set([r.momento,...MOMENTOS].filter(Boolean))].map(m=>`<button type="button" class="chip ${m===r.momento?'on':''}" data-momento="${esc(m)}">${esc(m)}</button>`).join('')}</div>
  <div class="card" style="margin-top:6px">${paso('hc','Raciones (10 g)',.5)}${paso('rapida',A.rapida+' (U)',1)}${bz('zona',A.rapida,r.zona)}${paso('lenta',A.lenta+' (U)',1)}${bz('zonaL',A.lenta,r.zonaL)}<label class="f">Fecha y hora<input type="datetime-local" id="f_t" value="${loc}"></label></div>
  <div class="card">${P.length?sel('plato','Plato guardado',P.map(x=>x.nombre)):''}<div id="veces">${Vida.vistaVeces(Vida.veces(R,curvaS,r.plato))}</div><label class="f">Comida grasa<input type="checkbox" id="f_grasa" style="width:auto" ${r.grasa?'checked':''}></label>${campo('ejercicio','Ejercicio (min)')}</div>
  <div class="card"><input type="hidden" id="f_zona" value="${esc(r.zona||'')}"><input type="hidden" id="f_zonaL" value="${esc(r.zonaL||'')}"><div id="zmapa" hidden><b class="medio" id="ztit"></b>${mapa('')}<button type="button" class="btn alt" data-celda="">Quitar esta zona</button></div>${sel('dedo','Dedo',DEDOS)}${campo('peso','Peso (kg)')}<textarea id="f_nota" placeholder="Nota (puedes dictarla con el micrófono del teclado)">${esc(r.nota)}</textarea></div>
  <button class="btn" data-guardar>Guardar</button>${estado.edit?'<button class="btn alt" data-cancelar>Cancelar</button><button class="btn del" data-borrar>Borrar este registro</button>':''}`;
+},
+entreno(){
+ return Entreno.vista(leer('marea.entreno',null),fresco(),Date.now(),A.bajo);
 },
 conducir(){
  return Vida.vistaConducir({sensor:fresco(),registros:R,ahora:Date.now()});
@@ -355,7 +365,7 @@ zonas(){
  <h2>Dedos</h2><div class="chips">${DEDOS.map(d=>{const r=pasados().find(x=>x.dedo===d);return `<button class="chip" data-dedo="${d}">${d} · ${r?Math.floor((Date.now()-r.t)/864e5)+'d':'—'}</button>`}).join('')}</div>`;
 },
 comida(){
- return Comida.vista(P,R,!!clave());
+ return Comida.vista(P,R,!!clave(),Comida.analisis?Vida.vistaVeces(Vida.parecidas(R,curvaS,Comida.analisis.alimentos.map(a=>a.nombre).join(' '),Date.now())):'');
 },
 extras(){
  return Comida.vistaExtras(pasados(),A);
@@ -395,13 +405,13 @@ async function leerSensor(){
  catch(e){vivo={fallo:/^[!-~]+$/.test(clave())?(typeof L.lectura!=='function'?'la app está a medio actualizar; ciérrala y ábrela otra vez':'sin conexión ('+e.name+')'):'lo pegado no es la clave; desconecta y pégala otra vez'}}
  finally{clearTimeout(to);leyendo=false}
  if(!vivo.fallo&&!curvaS.some(p=>p[0]===vivo.t)){curvaS=curvaS.concat([[vivo.t,vivo.v]]).filter(p=>p[0]>Date.now()-30*864e5);try{localStorage.setItem('marea.sensor',JSON.stringify(curvaS))}catch{}}
- if(estado.vista==='hoy')pintar();
+ if(estado.vista==='hoy'||estado.vista==='entreno')pintar();
  if(estado.vista==='calc')Bolo.actualizar(ctxB());
  if(estado.vista==='mas'&&$('estadoSensor'))$('estadoSensor').textContent=textoSensor();
 }
 const textoSensor=()=>!clave()?'Sin conectar.':!vivo?'Leyendo el Libre…':vivo.fallo?'No se puede leer: '+vivo.fallo+'.':`Conectado: ${vivo.v} mg/dL, ${vivo.min<1?'ahora':'hace '+vivo.min+' min'}.`;
 
-const estado={vista:'hoy',abre:{sensor:!localStorage.getItem('marea.clave')},filtro:'Todo',q:'',cara:'del',zonaIni:'',dias:14,max:150,edit:null,ini:null,borrador:null,vuelta:null,deZonas:'',mes:'',pincel:'M',zpara:'zona',tdias:90};
+const estado={vista:'hoy',vent:6,atras:0,etipo:'Fuerza',abre:{sensor:!localStorage.getItem('marea.clave')},filtro:'Todo',q:'',cara:'del',zonaIni:'',dias:14,max:150,edit:null,ini:null,borrador:null,vuelta:null,deZonas:'',mes:'',pincel:'M',zpara:'zona',tdias:90};
 function momentoAhora(){const h=new Date().getHours();return h<7?'Noche':h<11?'Desayuno':h<16?'Comida':h<19?'Tentempié':h<23?'Cena':'Noche'}
 function pintar(){V.classList.remove('entra');V.innerHTML=vistas[estado.vista]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===estado.vista))}
 function contar(el,a,b){const t0=performance.now();(function f(t){const k=Math.min(1,Math.max(0,(t-t0)/700));el.textContent=Math.round(a+(b-a)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)}
@@ -411,6 +421,40 @@ const camposForm=()=>Object.fromEntries([...V.querySelectorAll('[id^=f_]')].map(
 let _borrador=leer('marea.borrador',null);
 Object.defineProperty(estado,'borrador',{get:()=>_borrador,set:v=>{_borrador=v;try{v?localStorage.setItem('marea.borrador',JSON.stringify(v)):localStorage.removeItem('marea.borrador')}catch{}}});
 function apartar(){anotar();if(estado.vista==='nuevo')estado.ini=null}
+function rellenarVoz(){
+ const texto=$('voz').value.trim();if(!texto)return;
+ const d=L.dictado(texto),puesto=[],nombres={glucosa:'glucosa',hc:'raciones',rapida:A.rapida,lenta:A.lenta,ejercicio:'minutos de ejercicio'};
+ for(const k in nombres)if(d[k]!=null){$('f_'+k).value=n(d[k]);puesto.push(nombres[k]+' '+n(d[k]))}
+ if(d.momento){$('f_momento').value=d.momento;document.querySelectorAll('[data-momento]').forEach(b=>b.classList.toggle('on',b.dataset.momento===d.momento));puesto.push(d.momento)}
+ if(!$('f_nota').value.includes(texto))$('f_nota').value=[$('f_nota').value.trim(),texto].filter(Boolean).join(' · ');
+ if(d.glucosa)$('f_glucosa').className='gl '+cls(d.glucosa);
+ const res=$('vozRes');res.hidden=false;
+ res.textContent=(puesto.length?'He puesto: '+puesto.join(', ')+'. Revísalo antes de guardar.':'No he reconocido ningún dato; lo dejo en la nota.')+(d.dudas.length?' No está claro: '+d.dudas.map(k=>nombres[k]||k).join(', ')+'. Ponlo a mano.':'')+' La zona del pinchazo se elige abajo.';
+ const antes=Vida.vistaVeces(Vida.parecidas(R,curvaS,texto,Date.now()));if(antes)$('veces').innerHTML=antes;
+ res.textContent+=antes?' Abajo tienes cómo te fue otras veces.':'';
+ anotar();
+}
+document.addEventListener('click',e=>{
+ const t=s=>e.target.closest(s);let x;
+ if(x=t('[data-vent]')){estado.vent=+x.dataset.vent;return pintar()}
+ if(x=t('[data-dia]')){const d=+x.dataset.dia;estado.atras=d?Math.max(0,Math.min(30,estado.atras+d)):0;return pintar()}
+ const s=leer('marea.entreno',null),pon=v=>{if(guardaDato('marea.entreno',JSON.stringify(v)))pintar()};
+ if(x=t('[data-etipo]')){estado.etipo=x.dataset.etipo;document.querySelectorAll('[data-etipo]').forEach(c=>c.classList.toggle('on',c===x));return}
+ if(t('[data-eini]'))return pon({ini:Date.now(),tipo:estado.etipo,competicion:!!$('e_compe')?.checked,glucosa:fresco()?.v||null,hc:0});
+ if(!s)return;
+ if(t('[data-evisto]'))return pon({...s,visto:Date.now()});
+ if(x=t('[data-ehc]'))return pon({...s,hc:Math.max(0,Math.round((s.hc+ +x.dataset.ehc)*10)/10)});
+ if(t('[data-eanular]')){if(confirm('¿Descartar este entreno sin guardarlo?')){localStorage.removeItem('marea.entreno');pintar()}return}
+ if(t('[data-efin]')){if(!confirm('¿Terminar el entreno y guardarlo en el diario?'))return;R=R.concat(Entreno.registro(s,Date.now(),L.id())).sort((a,b)=>b.t-a.t);if(guardar()){localStorage.removeItem('marea.entreno');estado.etipo='Fuerza';ir('hoy');toast('Entreno guardado ✓')}}
+});
+setInterval(()=>{if(estado.vista==='entreno'&&document.visibilityState!=='hidden'){leerSensor();pintar()}},60000);
+let saludAt=0;
+async function leerSalud(){
+ if(!clave()||Date.now()-saludAt<3e5||document.visibilityState==='hidden')return;saludAt=Date.now();
+ try{const r=await fetch(SENSOR_URL.replace('glucosa','salud'),{headers:{'X-Plan-Key':clave()},cache:'no-store'}),j=r.ok?await r.json():null;
+  if(j?.ok&&typeof j.texto==='string'){localStorage.setItem('marea.salud',JSON.stringify(Entreno.salud(j.texto,Date.now())));if(estado.vista==='hoy')pintar()}}catch{}
+}
+setTimeout(leerSalud,1500);document.addEventListener('visibilitychange',leerSalud);
 function anotar(){
  if(estado.vista!=='nuevo'||!estado.ini)return;
  const cambios=Object.fromEntries(Object.entries(camposForm()).filter(([k,v])=>v!==estado.ini[k]));
@@ -454,6 +498,7 @@ const hoyISO=()=>new Date().toISOString().slice(0,10);
 document.addEventListener('click',async e=>{
  const t=s=>e.target.closest(s);let x;
  if(x=t('[data-paso]')){e.preventDefault();const [k,d]=x.dataset.paso.split(':'),i=$('f_'+k),val=Math.max(0,Math.round(((L.num(i.value)||0)+ +d)*10)/10);i.value=val?n(val):'';return}
+ if(t('[data-voz]')){e.preventDefault();rellenarVoz();return}
  if(x=t('[data-momento]')){$('f_momento').value=x.dataset.momento;document.querySelectorAll('[data-momento]').forEach(b=>b.classList.toggle('on',b===x));return}
  if(t('[data-vaciar]')){estado.borrador=null;estado.ini=null;return ir('nuevo')}
  if(t('[data-repes]'))return verRepes();

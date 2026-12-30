@@ -9,15 +9,35 @@
   const lecturas = (registros, curva) => [...registros.filter(r => r.glucosa > 0).map(r => ({ t: r.t, v: +r.glucosa })), ...(curva || []).map(p => ({ t: p[0], v: p[1] }))];
 
   // Las tres últimas veces que se apuntó un plato y qué pasó de 1 a 3 horas después.
+  // Comidas parecidas: el mismo plato guardado, o las mismas palabras de comida en el plato o la nota.
+  const RELLENO = new Set('glucosa azucar rapida lenta unidades unidad racion raciones gramos hidratos carbono comida comiendo comido cena cenando desayuno desayunando almuerzo antes despues ejercicio entreno minutos puesto pinchado tengo estoy insulina media para como plato poco algo tambien blanco cocido frito plancha'.split(' '));
+  const palabras = t => [...new Set(String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-zñ]{4,}/g) || [])].map(w => w.replace(/(es|s)$/, '')).filter(w => w.length > 2 && !RELLENO.has(w) && !RELLENO.has(w + 's'));
+  const resumen = (r, gl) => {
+    const d = gl.filter(x => x.t - r.t >= H && x.t - r.t <= 3 * H).map(x => x.v);
+    const curva = gl.filter(x => x.t >= r.t - H / 2 && x.t <= r.t + 4 * H).sort((a, b) => a.t - b.t).map(x => [Math.round((x.t - r.t) / 6e4), x.v]);
+    return { t: r.t, antes: r.glucosa || null, rapida: r.rapida || null, hc: r.hc || null, maxima: d.length ? Math.max(...d) : null, minima: d.length ? Math.min(...d) : null, curva };
+  };
   V.veces = (registros, curva, plato) => {
     if (!plato) return [];
     const gl = lecturas(registros, curva);
-    return registros.filter(r => r.plato === plato).sort((a, b) => b.t - a.t).slice(0, 3).map(r => {
-      const d = gl.filter(x => x.t - r.t >= H && x.t - r.t <= 3 * H).map(x => x.v);
-      return { t: r.t, antes: r.glucosa || null, rapida: r.rapida || null, hc: r.hc || null, maxima: d.length ? Math.max(...d) : null, minima: d.length ? Math.min(...d) : null };
-    });
+    return registros.filter(r => r.plato === plato).sort((a, b) => b.t - a.t).slice(0, 3).map(r => resumen(r, gl));
   };
-  V.vistaVeces = veces => veces.length ? `<div class="mut" style="margin:8px 0 2px"><b>La última vez que comiste esto</b></div>${veces.map(v => `<div class="mut">${fecha(v.t)}: ${v.antes ? Math.round(v.antes) : '—'} antes · ${v.hc ? n1(v.hc) + ' rac' : 'sin raciones'} · ${v.rapida ? n1(v.rapida) + ' U' : 'sin rápida apuntada'} · ${v.maxima ? `después ${Math.round(v.minima)}–${Math.round(v.maxima)}` : 'sin medida después'}</div>`).join('')}<div class="mut">Es lo que pasó, no una dosis propuesta.</div>` : '';
+  V.parecidas = (registros, curva, texto, ahora) => {
+    const q = palabras(texto);
+    if (!q.length) return [];
+    const gl = lecturas(registros, curva);
+    return registros.filter(r => r.t < ahora - H && (r.hc || r.rapida || r.plato))
+      .map(r => { const p = palabras(`${r.plato || ''} ${r.nota || ''}`); return [r, q.filter(w => p.includes(w)).length]; })
+      .filter(x => x[1] >= Math.min(2, q.length) || (x[1] && q.length <= 2))
+      .sort((a, b) => b[1] - a[1] || b[0].t - a[0].t).slice(0, 3).map(x => resumen(x[0], gl));
+  };
+  // Curva desde media hora antes hasta cuatro horas después; la franja es el rango 70-180.
+  V.chispa = curva => {
+    if (!curva || curva.length < 3) return '';
+    const W = 300, A = 56, tope = Math.max(250, ...curva.map(p => p[1])), x = m => ((m + 30) / 270 * W).toFixed(1), y = v => (A - (Math.max(40, v) - 40) / (tope - 40) * A).toFixed(1);
+    return `<svg viewBox="0 0 ${W} ${A}" width="100%" height="${A}" preserveAspectRatio="none" aria-label="Curva de glucosa de esa vez" style="display:block;margin:4px 0"><rect x="0" y="${y(180)}" width="${W}" height="${(y(70) - y(180)).toFixed(1)}" fill="#5ce0a0" opacity=".13"/><line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${A}" stroke="#ffbe55" stroke-dasharray="3 3"/><polyline fill="none" stroke="#7fd8ff" stroke-width="2.2" vector-effect="non-scaling-stroke" points="${curva.map(p => x(p[0]) + ',' + y(p[1])).join(' ')}"/></svg>`;
+  };
+  V.vistaVeces = veces => veces.length ? `<div class="mut" style="margin:8px 0 2px"><b>La última vez que comiste esto</b></div>${veces.map(v => `<div class="mut">${fecha(v.t)}: ${v.antes ? Math.round(v.antes) : '—'} antes · ${v.hc ? n1(v.hc) + ' rac' : 'sin raciones'} · ${v.rapida ? n1(v.rapida) + ' U' : 'sin rápida apuntada'} · ${v.maxima ? `después ${Math.round(v.minima)}–${Math.round(v.maxima)}` : 'sin medida después'}</div>${V.chispa(v.curva)}`).join('')}<div class="mut">Es lo que pasó, no una dosis propuesta.</div>` : '';
 
   // Resumen de una página para la consulta: lista de [texto, negrita].
   V.hoja = ({ registros, dias, ahora, bajo, alto, turnos, diaDe, preguntas }) => {
@@ -36,6 +56,11 @@
     const nombres = { M: 'Mañana', T: 'Tarde', N: 'Noche', L: 'Libre' };
     const porTurno = Object.keys(nombres).map(k => [k, cifras(rs.filter(r => turnos[diaDe(r.t, turnos)] === k))]).filter(t => t[1].n);
     if (porTurno.length) L.push([''], ['Por turno de trabajo', true], ...porTurno.map(([k, c]) => [`${nombres[k]}: media ${c.media}, en rango ${c.rango} %, bajo 70 ${c.bajas} % (${c.n} mediciones)`]));
+    const dep = rs.filter(r => r.ejercicio > 0);
+    if (dep.length) {
+      const tras = dep.filter(e => registros.some(r => r.glucosa > 0 && r.glucosa < bajo && r.t > e.t && r.t <= e.t + D)).length;
+      L.push([''], ['Deporte', true], [`${dep.length} sesiones apuntadas, ${dep.reduce((a, r) => a + r.ejercicio, 0)} minutos en total`], [`Con alguna bajada apuntada en las 24 h siguientes: ${tras} de ${dep.length}`]);
+    }
     const q = String(preguntas || '').split('\n').map(s => s.trim()).filter(Boolean);
     if (q.length) L.push([''], ['Preguntas que quiero hacer', true], ...q.flatMap(s => ('- ' + s).match(/.{1,95}(\s|$)|.{1,95}/g).map(x => [x.trim()])));
     return L;
